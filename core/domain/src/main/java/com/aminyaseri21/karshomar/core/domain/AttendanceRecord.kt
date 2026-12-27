@@ -39,41 +39,31 @@ object SalaryCalculator {
     fun calculateDay(
         record: AttendanceRecord,
         dailyWage: Long,
-        overtimeMultiplier: Double
+        overtimeMultiplier: Double = 1.0
     ): SalaryBreakdown {
 
         require(dailyWage >= 0)
         require(overtimeMultiplier >= 0.0)
 
         if (record.status != AttendanceStatus.WORKED) {
-            return SalaryBreakdown(
-                regularMinutes = 0,
-                overtimeMinutes = 0,
-                regularPay = 0,
-                overtimePay = 0
-            )
+            return SalaryBreakdown(0, 0, 0, 0)
         }
 
-        val regularMinutes = minOf(
-            record.workedMinutes,
-            NORMAL_DAILY_MINUTES.toInt()
-        )
+        val regularMinutes =
+            minOf(record.workedMinutes, NORMAL_DAILY_MINUTES.toInt())
 
-        val overtimeMinutes = maxOf(
-            0,
-            record.workedMinutes - NORMAL_DAILY_MINUTES.toInt()
-        )
+        val overtimeMinutes =
+            maxOf(0, record.workedMinutes - NORMAL_DAILY_MINUTES.toInt())
 
-        val regularPay = (
-            dailyWage * regularMinutes / NORMAL_DAILY_MINUTES
-        )
+        // نرخ هر دقیقه: دستمزد روزانه تقسیم بر 480 دقیقه
+        val minuteRate = dailyWage.toDouble() / NORMAL_DAILY_MINUTES
 
-        val overtimePay = (
-            dailyWage.toDouble() *
-                overtimeMinutes /
-                NORMAL_DAILY_MINUTES *
-                overtimeMultiplier
-            ).toLong()
+        val regularPay =
+            (regularMinutes * minuteRate).toLong()
+
+        // اضافه کاری بدون ضریب اضافی
+        val overtimePay =
+            (overtimeMinutes * minuteRate * overtimeMultiplier).toLong()
 
         return SalaryBreakdown(
             regularMinutes = regularMinutes,
@@ -86,30 +76,18 @@ object SalaryCalculator {
     fun calculateMonth(
         records: List<AttendanceRecord>,
         dailyWage: Long,
-        overtimeMultiplier: Double
+        overtimeMultiplier: Double = 1.0
     ): SalaryBreakdown {
 
         val dailyResults = records.map {
-            calculateDay(
-                record = it,
-                dailyWage = dailyWage,
-                overtimeMultiplier = overtimeMultiplier
-            )
+            calculateDay(it, dailyWage, overtimeMultiplier)
         }
 
         return SalaryBreakdown(
-            regularMinutes = dailyResults.sumOf {
-                it.regularMinutes
-            },
-            overtimeMinutes = dailyResults.sumOf {
-                it.overtimeMinutes
-            },
-            regularPay = dailyResults.sumOf {
-                it.regularPay
-            },
-            overtimePay = dailyResults.sumOf {
-                it.overtimePay
-            }
+            regularMinutes = dailyResults.sumOf { it.regularMinutes },
+            overtimeMinutes = dailyResults.sumOf { it.overtimeMinutes },
+            regularPay = dailyResults.sumOf { it.regularPay },
+            overtimePay = dailyResults.sumOf { it.overtimePay }
         )
     }
 }
