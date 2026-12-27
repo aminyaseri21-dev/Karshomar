@@ -1,0 +1,12 @@
+plugins {
+    id("com.android.library")
+}
+
+android {
+    namespace = "com.aminyaseri21.karshomar.core.domain"
+    compileSdk = 37
+
+    defaultConfig {
+        minSdk = 26
+    }
+}
