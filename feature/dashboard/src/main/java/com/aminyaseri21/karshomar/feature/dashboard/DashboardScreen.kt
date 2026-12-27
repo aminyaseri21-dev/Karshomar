@@ -6,16 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.EventAvailable
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,6 +17,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aminyaseri21.karshomar.core.domain.AttendanceRecord
+import com.aminyaseri21.karshomar.core.domain.AttendanceStatus
+import java.time.LocalDate
+import java.time.YearMonth
 
 private val Navy = Color(0xFF123F80)
 private val Green = Color(0xFF249B65)
@@ -34,44 +30,59 @@ private val Background = Color(0xFFF4F6FA)
 
 @Composable
 fun DashboardScreen(
+    records: List<AttendanceRecord>,
+    onSaveWorkDay: (LocalDate, Int) -> Unit,
+    onSaveStatus: (LocalDate, AttendanceStatus) -> Unit,
     onSettingsClick: () -> Unit = {},
     onReportsClick: () -> Unit = {}
 ) {
-    var selectedDay by remember { mutableIntStateOf(28) }
-    var showHoursDialog by remember { mutableStateOf(false) }
+    val today = LocalDate.now()
+    val currentMonth = YearMonth.from(today)
+
+    var selectedDate by remember {
+        mutableStateOf(today)
+    }
+
+    var showHoursDialog by remember {
+        mutableStateOf(false)
+    }
+
     var hours by remember { mutableIntStateOf(8) }
     var minutes by remember { mutableIntStateOf(0) }
 
-    var dayStatuses by remember {
-        mutableStateOf(
-            mapOf(
-                1 to "work",
-                2 to "work",
-                3 to "work",
-                4 to "work",
-                5 to "work"
-            )
-        )
+    val monthRecords = records.filter {
+        YearMonth.from(it.date) == currentMonth
     }
 
-    val workedDays = dayStatuses.values.count {
-        it == "work"
+    val workedDays = monthRecords.count {
+        it.status == AttendanceStatus.WORKED
     }
 
-    val totalMinutes = dayStatuses.values.count {
-        it == "work"
-    } * 480
+    val absentDays = monthRecords.count {
+        it.status == AttendanceStatus.ABSENT
+    }
 
-    val dailyWage = 1_200_000L
-    val estimatedSalary = workedDays * dailyWage
+    val leaveDays = monthRecords.count {
+        it.status == AttendanceStatus.LEAVE
+    }
+
+    val totalWorkedMinutes = monthRecords.sumOf {
+        if (it.status == AttendanceStatus.WORKED) {
+            it.workedMinutes
+        } else {
+            0
+        }
+    }
+
+    val monthLength = currentMonth.lengthOfMonth()
+    val firstDayOffset = currentMonth.atDay(1)
+        .dayOfWeek.value.let { (it + 1) % 7 }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Background)
     ) {
-
-        // Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -82,17 +93,12 @@ fun DashboardScreen(
                         bottomEnd = 26.dp
                     )
                 )
-                .padding(
-                    horizontal = 20.dp,
-                    vertical = 22.dp
-                ),
+                .padding(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "کارشمار",
+                    "کارشمار",
                     color = Color.White,
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Bold
@@ -101,26 +107,15 @@ fun DashboardScreen(
                 Spacer(Modifier.height(5.dp))
 
                 Text(
-                    text = "مدیریت روزهای کاری من",
+                    "مدیریت روزهای کاری من",
                     color = Color.White.copy(alpha = 0.8f),
                     fontSize = 13.sp
                 )
             }
 
-            IconButton(onClick = onSettingsClick) {
-                Icon(
-                    Icons.Default.Settings,
-                    contentDescription = "تنظیمات",
-                    tint = Color.White
-                )
+            TextButton(onClick = onSettingsClick) {
+                Text("تنظیمات", color = Color.White)
             }
-
-            Icon(
-                Icons.Default.CalendarMonth,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(30.dp)
-            )
         }
 
         Column(
@@ -128,96 +123,128 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp)
         ) {
-
             Spacer(Modifier.height(18.dp))
 
             Text(
-                text = "خلاصه کارکرد ماه",
+                "خلاصه کارکرد ماه",
                 fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF202B3C)
+                fontWeight = FontWeight.Bold
             )
 
             Spacer(Modifier.height(12.dp))
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 SummaryCard(
-                    title = "روزهای کاری",
-                    value = workedDays.toString(),
-                    color = Green,
-                    modifier = Modifier.weight(1f)
+                    "روزهای کاری",
+                    workedDays.toString(),
+                    Green,
+                    Modifier.weight(1f)
                 )
 
                 SummaryCard(
-                    title = "روزهای غیبت",
-                    value = dayStatuses.values.count {
-                        it == "absent"
-                    }.toString(),
-                    color = Red,
-                    modifier = Modifier.weight(1f)
+                    "غیبت",
+                    absentDays.toString(),
+                    Red,
+                    Modifier.weight(1f)
                 )
 
                 SummaryCard(
-                    title = "مرخصی",
-                    value = dayStatuses.values.count {
-                        it == "leave"
-                    }.toString(),
-                    color = Blue,
-                    modifier = Modifier.weight(1f)
+                    "مرخصی",
+                    leaveDays.toString(),
+                    Blue,
+                    Modifier.weight(1f)
                 )
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(12.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.White
+                )
+            ) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(
+                        "مجموع ساعات کارکرد",
+                        color = Color.Gray,
+                        fontSize = 13.sp
+                    )
+
+                    Spacer(Modifier.height(5.dp))
+
+                    Text(
+                        "${totalWorkedMinutes / 60} ساعت و ${totalWorkedMinutes % 60} دقیقه",
+                        color = Navy,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
 
             Text(
-                text = "ثبت وضعیت روز",
+                "ثبت وضعیت روز",
                 fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF202B3C)
+                fontWeight = FontWeight.Bold
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(5.dp))
+
+            Text(
+                "تاریخ انتخاب‌شده: ${selectedDate}",
+                fontSize = 12.sp,
+                color = Color.Gray
+            )
+
+            Spacer(Modifier.height(10.dp))
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 StatusButton(
-                    title = "حضور",
-                    color = Green,
-                    modifier = Modifier.weight(1f)
+                    "حضور",
+                    Green,
+                    Modifier.weight(1f)
                 ) {
-                    dayStatuses = dayStatuses + (selectedDay to "work")
+                    onSaveWorkDay(selectedDate, 480)
                 }
 
                 StatusButton(
-                    title = "غیبت",
-                    color = Red,
-                    modifier = Modifier.weight(1f)
+                    "غیبت",
+                    Red,
+                    Modifier.weight(1f)
                 ) {
-                    dayStatuses = dayStatuses + (selectedDay to "absent")
+                    onSaveStatus(
+                        selectedDate,
+                        AttendanceStatus.ABSENT
+                    )
                 }
 
                 StatusButton(
-                    title = "مرخصی",
-                    color = Blue,
-                    modifier = Modifier.weight(1f)
+                    "مرخصی",
+                    Blue,
+                    Modifier.weight(1f)
                 ) {
-                    dayStatuses = dayStatuses + (selectedDay to "leave")
+                    onSaveStatus(
+                        selectedDate,
+                        AttendanceStatus.LEAVE
+                    )
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(9.dp))
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
                     onClick = {
-                        hours = 8
-                        minutes = 0
-                        dayStatuses = dayStatuses + (selectedDay to "work")
+                        onSaveWorkDay(selectedDate, 480)
                     },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp),
@@ -225,11 +252,15 @@ fun DashboardScreen(
                         containerColor = Navy
                     )
                 ) {
-                    Text("ثبت روز کامل (۸ ساعت)")
+                    Text("ثبت روز کامل")
                 }
 
                 OutlinedButton(
-                    onClick = { showHoursDialog = true },
+                    onClick = {
+                        hours = 8
+                        minutes = 0
+                        showHoursDialog = true
+                    },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -237,27 +268,24 @@ fun DashboardScreen(
                 }
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(20.dp))
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "تقویم ماه",
+                    "تقویم ماه جاری",
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF202B3C),
                     modifier = Modifier.weight(1f)
                 )
 
                 Text(
-                    text = "ماه جاری",
+                    currentMonth.toString(),
                     color = Navy,
                     fontSize = 13.sp
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -266,123 +294,83 @@ fun DashboardScreen(
                     containerColor = Color.White
                 )
             ) {
-                Column(
-                    modifier = Modifier.padding(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        listOf(
-                            "ش",
-                            "ی",
-                            "د",
-                            "س",
-                            "چ",
-                            "پ",
-                            "ج"
-                        ).forEach {
-                            Text(
-                                text = it,
-                                modifier = Modifier.weight(1f),
-                                textAlign = TextAlign.Center,
-                                color = Color.Gray,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                Column(Modifier.padding(10.dp)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
+                            .forEach { dayName ->
+                                Text(
+                                    dayName,
+                                    modifier = Modifier.weight(1f),
+                                    textAlign = TextAlign.Center,
+                                    color = Color.Gray,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                     }
 
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(7),
                         modifier = Modifier.height(210.dp),
                         userScrollEnabled = false
                     ) {
-                        items((1..31).toList()) { day ->
-                            val status = dayStatuses[day]
+                        items(firstDayOffset + monthLength) { index ->
+                            if (index < firstDayOffset) {
+                                Box(Modifier.aspectRatio(1f))
+                            } else {
+                                val day = index - firstDayOffset + 1
+                                val date = currentMonth.atDay(day)
+                                val record = records.firstOrNull {
+                                    it.date == date
+                                }
 
-                            val color = when (status) {
-                                "work" -> Green
-                                "absent" -> Red
-                                "leave" -> Blue
-                                else -> Color(0xFFF0F2F6)
-                            }
+                                val statusColor = when (record?.status) {
+                                    AttendanceStatus.WORKED -> Green
+                                    AttendanceStatus.ABSENT -> Red
+                                    AttendanceStatus.LEAVE -> Blue
+                                    else -> Color(0xFFF0F2F6)
+                                }
 
-                            Box(
-                                modifier = Modifier
-                                    .padding(3.dp)
-                                    .aspectRatio(1f)
-                                    .background(
-                                        color = if (selectedDay == day)
-                                            Navy
-                                        else
-                                            color,
-                                        CircleShape
+                                Box(
+                                    modifier = Modifier
+                                        .padding(3.dp)
+                                        .aspectRatio(1f)
+                                        .background(
+                                            if (selectedDate == date) Navy
+                                            else statusColor,
+                                            CircleShape
+                                        )
+                                        .clickable {
+                                            selectedDate = date
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        day.toString(),
+                                        color = if (
+                                            selectedDate == date ||
+                                            record != null
+                                        ) Color.White
+                                        else Color(0xFF263445),
+                                        fontSize = 13.sp
                                     )
-                                    .clickable {
-                                        selectedDay = day
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = day.toString(),
-                                    color = if (
-                                        selectedDay == day ||
-                                        status != null
-                                    ) Color.White
-                                    else Color(0xFF263445),
-                                    fontSize = 13.sp,
-                                    fontWeight = if (selectedDay == day)
-                                        FontWeight.Bold
-                                    else FontWeight.Normal
-                                )
+                                }
                             }
                         }
                     }
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
 
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onReportsClick() },
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color.White
-                )
+            OutlinedButton(
+                onClick = onReportsClick,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp)
-                ) {
-                    Text(
-                        text = "حقوق تخمینی ماه",
-                        color = Color.Gray,
-                        fontSize = 13.sp
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Text(
-                        text = "%,d تومان".format(estimatedSalary),
-                        color = Navy,
-                        fontSize = 23.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Text(
-                        text = "مشاهده گزارش حقوق و کارکرد",
-                        color = Blue,
-                        fontSize = 13.sp
-                    )
-                }
+                Text("مشاهده گزارش‌ها")
             }
-
-            Spacer(Modifier.height(20.dp))
         }
     }
 
@@ -392,16 +380,16 @@ fun DashboardScreen(
                 showHoursDialog = false
             },
             title = {
-                Text("ثبت ساعات کار روز $selectedDay")
+                Text("ثبت ساعات کار")
             },
             text = {
                 Column {
-                    Text("ساعت کارکرد")
+                    Text("ساعت و دقیقه کارکرد را مشخص کن.")
 
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth()
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         NumberControl(hours) {
                             if (it in 0..24) hours = it
@@ -409,7 +397,7 @@ fun DashboardScreen(
 
                         Text("ساعت")
 
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(8.dp))
 
                         NumberControl(minutes) {
                             if (it in 0..59) minutes = it
@@ -422,9 +410,9 @@ fun DashboardScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (hours * 60 + minutes > 0) {
-                            dayStatuses = dayStatuses +
-                                (selectedDay to "work")
+                        val total = hours * 60 + minutes
+                        if (total > 0) {
+                            onSaveWorkDay(selectedDate, total)
                         }
                         showHoursDialog = false
                     }
@@ -462,11 +450,11 @@ private fun SummaryCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 15.dp),
+                .padding(vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = value,
+                value,
                 color = color,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
@@ -475,7 +463,7 @@ private fun SummaryCard(
             Spacer(Modifier.height(5.dp))
 
             Text(
-                text = title,
+                title,
                 color = Color.Gray,
                 fontSize = 11.sp
             )
@@ -499,10 +487,7 @@ private fun StatusButton(
         ),
         contentPadding = PaddingValues(horizontal = 4.dp)
     ) {
-        Text(
-            text = title,
-            fontSize = 13.sp
-        )
+        Text(title, fontSize = 13.sp)
     }
 }
 
@@ -511,24 +496,18 @@ private fun NumberControl(
     value: Int,
     onChange: (Int) -> Unit
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TextButton(
-            onClick = { onChange(value - 1) }
-        ) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = { onChange(value - 1) }) {
             Text("−", fontSize = 20.sp)
         }
 
         Text(
-            text = value.toString(),
+            value.toString(),
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )
 
-        TextButton(
-            onClick = { onChange(value + 1) }
-        ) {
+        TextButton(onClick = { onChange(value + 1) }) {
             Text("+", fontSize = 20.sp)
         }
     }
