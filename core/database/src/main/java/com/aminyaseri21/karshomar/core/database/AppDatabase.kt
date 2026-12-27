@@ -6,12 +6,15 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [
-        AttendanceEntity::class
+        AttendanceEntity::class,
+        SalarySettingsEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun attendanceDao(): AttendanceDao
+
+    abstract fun salarySettingsDao(): SalarySettingsDao
 }
