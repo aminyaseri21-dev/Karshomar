@@ -1,4 +1,3 @@
-
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -6,7 +5,6 @@ plugins {
 
 android {
     namespace = "com.aminyaseri21.karshomar.core.navigation"
-
     compileSdk = 37
 
     defaultConfig {
@@ -28,5 +26,5 @@ dependencies {
 
     implementation("androidx.compose.runtime:runtime")
     implementation("androidx.compose.ui:ui")
-    implementation("androidx.navigation:navigation-compose:2.9.6")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
 }
