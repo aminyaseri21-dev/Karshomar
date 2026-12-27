@@ -4,6 +4,8 @@ package com.aminyaseri21.karshomar
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aminyaseri21.karshomar.core.data.AttendanceRepository
 import com.aminyaseri21.karshomar.core.database.DatabaseProvider
@@ -25,7 +27,17 @@ class MainActivity : ComponentActivity() {
                 factory = factory
             )
 
-            DashboardScreen()
+            val records by attendanceViewModel.records.collectAsState()
+
+            DashboardScreen(
+                records = records,
+                onSaveWorkDay = { date, minutes ->
+                    attendanceViewModel.saveWorkDay(date, minutes)
+                },
+                onSaveStatus = { date, status ->
+                    attendanceViewModel.saveStatus(date, status)
+                }
+            )
         }
     }
 }
