@@ -22,6 +22,7 @@ import com.aminyaseri21.karshomar.feature.dashboard.DashboardScreen
 import com.aminyaseri21.karshomar.feature.dashboard.MonthlySalaryScreen
 import com.aminyaseri21.karshomar.feature.dashboard.SalarySettingsScreen
 import com.aminyaseri21.karshomar.feature.reports.ReportsScreen
+import com.aminyaseri21.karshomar.feature.settings.SettingsScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -34,17 +35,21 @@ class MainActivity : ComponentActivity() {
         val attendanceFactory = AttendanceViewModelFactory(attendanceRepository)
         val salarySettingsFactory = SalarySettingsViewModelFactory(salarySettingsRepository)
         val preferences = getSharedPreferences("karshomar_preferences", MODE_PRIVATE)
+        val appVersion = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
+        }.getOrDefault("1.0.0")
 
         setContent {
             var themeMode by remember {
-                mutableStateOf(preferences.getString("theme_mode", "system") ?: "system")
+                mutableStateOf(
+                    preferences.getString("theme_mode", "system") ?: "system"
+                )
             }
 
-            val systemDark = isSystemInDarkTheme()
             val useDarkTheme = when (themeMode) {
                 "dark" -> true
                 "light" -> false
-                else -> systemDark
+                else -> isSystemInDarkTheme()
             }
 
             KarshomarTheme(darkTheme = useDarkTheme) {
@@ -60,22 +65,45 @@ class MainActivity : ComponentActivity() {
                 var currentPage by remember { mutableStateOf("dashboard") }
 
                 when (currentPage) {
-                    "settings" -> SalarySettingsScreen(
+                    "settings" -> SettingsScreen(
+                        themeMode = themeMode,
+                        onThemeModeChange = { selectedMode ->
+                            themeMode = selectedMode
+                            preferences.edit()
+                                .putString("theme_mode", selectedMode)
+                                .apply()
+                        },
+                        onSalarySettingsClick = {
+                            currentPage = "salarySettings"
+                        },
+                        onBack = {
+                            currentPage = "dashboard"
+                        },
+                        appVersion = appVersion
+                    )
+
+                    "salarySettings" -> SalarySettingsScreen(
                         settings = settings,
                         onSave = salarySettingsViewModel::saveSettings,
-                        onBack = { currentPage = "dashboard" }
+                        onBack = {
+                            currentPage = "settings"
+                        }
                     )
 
                     "salary" -> MonthlySalaryScreen(
                         records = records,
                         settings = settings,
-                        onBack = { currentPage = "dashboard" }
+                        onBack = {
+                            currentPage = "dashboard"
+                        }
                     )
 
                     "reports" -> ReportsScreen(
                         records = records,
                         settings = settings,
-                        onBack = { currentPage = "dashboard" }
+                        onBack = {
+                            currentPage = "dashboard"
+                        }
                     )
 
                     else -> DashboardScreen(
@@ -83,13 +111,21 @@ class MainActivity : ComponentActivity() {
                         onSaveWorkDay = attendanceViewModel::saveWorkDay,
                         onSaveStatus = attendanceViewModel::saveStatus,
                         onDeleteRecord = attendanceViewModel::deleteRecord,
-                        onSettingsClick = { currentPage = "settings" },
-                        onReportsClick = { currentPage = "reports" },
-                        onSalaryClick = { currentPage = "salary" },
+                        onSettingsClick = {
+                            currentPage = "settings"
+                        },
+                        onReportsClick = {
+                            currentPage = "reports"
+                        },
+                        onSalaryClick = {
+                            currentPage = "salary"
+                        },
                         themeMode = themeMode,
                         onThemeModeChange = { selectedMode ->
                             themeMode = selectedMode
-                            preferences.edit().putString("theme_mode", selectedMode).apply()
+                            preferences.edit()
+                                .putString("theme_mode", selectedMode)
+                                .apply()
                         }
                     )
                 }
