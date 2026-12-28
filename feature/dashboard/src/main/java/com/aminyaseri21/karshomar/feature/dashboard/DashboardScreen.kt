@@ -1,4 +1,3 @@
-
 package com.aminyaseri21.karshomar.feature.dashboard
 
 import androidx.compose.foundation.background
@@ -73,7 +72,6 @@ fun DashboardScreen(
     val currentMonth = selectedMonth.monthValue
     val firstDay = selectedMonth.toGregorian()
     val monthLength = selectedMonth.lengthOfMonth()
-
     val firstDayOffset = (firstDay.dayOfWeek.value + 1) % 7
 
     val monthRecords = records.filter {
@@ -112,6 +110,7 @@ fun DashboardScreen(
             .fillMaxSize()
             .background(LightBackground)
     ) {
+        // هدر اصلی
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -123,10 +122,10 @@ fun DashboardScreen(
                     )
                 )
                 .padding(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = 24.dp,
-                    bottom = 26.dp
+                    start = 18.dp,
+                    end = 18.dp,
+                    top = 16.dp,
+                    bottom = 16.dp
                 )
         ) {
             Row(
@@ -144,7 +143,8 @@ fun DashboardScreen(
 
                     Text(
                         "مدیریت روزهای کاری من",
-                        color = Color.White.copy(alpha = 0.8f)
+                        color = Color.White.copy(alpha = 0.8f),
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
 
@@ -153,20 +153,20 @@ fun DashboardScreen(
                 }
             }
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(12.dp))
 
             Text(
                 "${monthNames[currentMonth - 1]} $currentYear",
                 color = Color.White,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(8.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 SummaryCard(
                     "روز کاری",
@@ -188,10 +188,11 @@ fun DashboardScreen(
             }
         }
 
+        // محتوای اصلی؛ بدون اسکرول
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -209,16 +210,14 @@ fun DashboardScreen(
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
-
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
                     containerColor = Color.White
                 ),
-                shape = RoundedCornerShape(20.dp)
+                shape = RoundedCornerShape(18.dp)
             ) {
-                Column(Modifier.padding(14.dp)) {
+                Column(Modifier.padding(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -228,7 +227,8 @@ fun DashboardScreen(
                             onClick = {
                                 selectedMonth = selectedMonth.plusMonths(-1)
                                 selectedDate = selectedMonth.toGregorian()
-                            }
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
                             Text("ماه قبل")
                         }
@@ -242,13 +242,14 @@ fun DashboardScreen(
                             onClick = {
                                 selectedMonth = selectedMonth.plusMonths(1)
                                 selectedDate = selectedMonth.toGregorian()
-                            }
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp)
                         ) {
                             Text("ماه بعد")
                         }
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(4.dp))
 
                     Row(Modifier.fillMaxWidth()) {
                         weekDays.forEachIndexed { index, day ->
@@ -262,7 +263,7 @@ fun DashboardScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(4.dp))
 
                     val calendarCells =
                         (0 until firstDayOffset).map { null } +
@@ -270,14 +271,14 @@ fun DashboardScreen(
 
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(7),
-                        modifier = Modifier.height(260.dp),
+                        modifier = Modifier.height(190.dp),
                         userScrollEnabled = false
                     ) {
                         items(calendarCells) { day ->
                             if (day == null) {
                                 Box(
                                     Modifier
-                                        .padding(3.dp)
+                                        .padding(2.dp)
                                         .aspectRatio(1f)
                                 )
                             } else {
@@ -308,7 +309,7 @@ fun DashboardScreen(
 
                                 Box(
                                     modifier = Modifier
-                                        .padding(3.dp)
+                                        .padding(2.dp)
                                         .aspectRatio(1f)
                                         .background(dayColor, CircleShape)
                                         .clickable {
@@ -336,8 +337,9 @@ fun DashboardScreen(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(8.dp))
 
+            // کارت ثبت وضعیت
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
@@ -346,7 +348,7 @@ fun DashboardScreen(
                 )
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier.padding(12.dp)
                 ) {
                     Text(
                         "ثبت وضعیت روز ${numberFormat.format(
@@ -358,9 +360,8 @@ fun DashboardScreen(
                         style = MaterialTheme.typography.titleMedium
                     )
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(6.dp))
 
-                    // جمعه همیشه تعطیل است؛ حتی اگر سابقه قدیمی داشته باشد.
                     if (isSelectedFriday) {
                         Text(
                             "جمعه - روز تعطیل هفتگی",
@@ -369,106 +370,41 @@ fun DashboardScreen(
                         )
 
                         if (selectedRecord != null) {
-                            Spacer(Modifier.height(6.dp))
-
                             Text(
                                 "سابقه قبلی این روز محفوظ است و در محاسبه حقوق لحاظ نمی‌شود.",
                                 color = Color.DarkGray,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
-                    } else if (selectedRecord != null) {
-                        Text(
-                            text = when (selectedRecord.status) {
-                                AttendanceStatus.WORKED ->
-                                    "کارکرد ثبت‌شده: ${formatDuration(selectedRecord.workedMinutes)}"
-
-                                AttendanceStatus.ABSENT ->
-                                    "وضعیت: غیبت"
-
-                                AttendanceStatus.LEAVE ->
-                                    "وضعیت: مرخصی"
-
-                                AttendanceStatus.HOLIDAY ->
-                                    "وضعیت: تعطیل رسمی"
-                            },
-                            color = if (
-                                selectedRecord.status == AttendanceStatus.HOLIDAY
-                            ) {
-                                HolidayOrange
-                            } else {
-                                Blue
-                            }
-                        )
-
-                        Spacer(Modifier.height(8.dp))
-
-                        if (selectedRecord.status == AttendanceStatus.WORKED) {
-                            Button(
-                                onClick = {
-                                    editingRecord = true
-                                    showWorkDialog = true
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("ویرایش ساعات کار")
-                            }
-                        } else {
+                    } else {
+                        // نمایش وضعیت فعلی
+                        if (selectedRecord != null) {
                             Text(
-                                "تغییر وضعیت این روز:",
-                                style = MaterialTheme.typography.bodyMedium
+                                text = when (selectedRecord.status) {
+                                    AttendanceStatus.WORKED ->
+                                        "کارکرد ثبت‌شده: ${formatDuration(selectedRecord.workedMinutes)}"
+
+                                    AttendanceStatus.ABSENT ->
+                                        "وضعیت فعلی: غیبت"
+
+                                    AttendanceStatus.LEAVE ->
+                                        "وضعیت فعلی: مرخصی"
+
+                                    AttendanceStatus.HOLIDAY ->
+                                        "وضعیت فعلی: تعطیل رسمی"
+                                },
+                                color = when (selectedRecord.status) {
+                                    AttendanceStatus.ABSENT -> Red
+                                    AttendanceStatus.HOLIDAY -> HolidayOrange
+                                    else -> Blue
+                                },
+                                style = MaterialTheme.typography.bodySmall
                             )
 
                             Spacer(Modifier.height(6.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Button(
-                                    onClick = {
-                                        onSaveWorkDay(selectedDate, 480)
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Green
-                                    )
-                                ) {
-                                    Text("روز کامل")
-                                }
-
-                                OutlinedButton(
-                                    onClick = {
-                                        onSaveStatus(
-                                            selectedDate,
-                                            if (selectedRecord.status == AttendanceStatus.ABSENT) {
-                                                AttendanceStatus.LEAVE
-                                            } else {
-                                                AttendanceStatus.ABSENT
-                                            }
-                                        )
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        if (selectedRecord.status == AttendanceStatus.ABSENT) {
-                                            "مرخصی"
-                                        } else {
-                                            "غیبت"
-                                        }
-                                    )
-                                }
-                            }
                         }
 
-                        TextButton(
-                            onClick = {
-                                onDeleteRecord(selectedDate)
-                            }
-                        ) {
-                            Text("حذف وضعیت ثبت‌شده", color = Red)
-                        }
-                    } else {
+                        // ردیف اول: ثبت روز کامل و ثبت ساعت
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -478,6 +414,10 @@ fun DashboardScreen(
                                     onSaveWorkDay(selectedDate, 480)
                                 },
                                 modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(
+                                    horizontal = 6.dp,
+                                    vertical = 8.dp
+                                ),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Green
                                 )
@@ -487,17 +427,29 @@ fun DashboardScreen(
 
                             OutlinedButton(
                                 onClick = {
-                                    editingRecord = false
+                                    editingRecord =
+                                        selectedRecord?.status == AttendanceStatus.WORKED
                                     showWorkDialog = true
                                 },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(
+                                    horizontal = 6.dp,
+                                    vertical = 8.dp
+                                )
                             ) {
-                                Text("ثبت ساعت")
+                                Text(
+                                    if (selectedRecord?.status == AttendanceStatus.WORKED) {
+                                        "ویرایش ساعت"
+                                    } else {
+                                        "ثبت ساعت"
+                                    }
+                                )
                             }
                         }
 
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(4.dp))
 
+                        // ردیف دوم: وضعیت‌های دیگر
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -510,6 +462,10 @@ fun DashboardScreen(
                                     )
                                 },
                                 modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(
+                                    horizontal = 4.dp,
+                                    vertical = 6.dp
+                                ),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = Red
                                 )
@@ -524,7 +480,11 @@ fun DashboardScreen(
                                         AttendanceStatus.LEAVE
                                     )
                                 },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(
+                                    horizontal = 4.dp,
+                                    vertical = 6.dp
+                                )
                             ) {
                                 Text("مرخصی")
                             }
@@ -537,6 +497,10 @@ fun DashboardScreen(
                                     )
                                 },
                                 modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(
+                                    horizontal = 4.dp,
+                                    vertical = 6.dp
+                                ),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     contentColor = HolidayOrange
                                 )
@@ -544,16 +508,34 @@ fun DashboardScreen(
                                 Text("تعطیل")
                             }
                         }
+
+                        if (selectedRecord != null) {
+                            TextButton(
+                                onClick = {
+                                    onDeleteRecord(selectedDate)
+                                },
+                                contentPadding = PaddingValues(
+                                    horizontal = 4.dp,
+                                    vertical = 2.dp
+                                )
+                            ) {
+                                Text(
+                                    "حذف وضعیت ثبت‌شده",
+                                    color = Red
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
 
             Text(
                 "مجموع کارکرد ماه: ${formatDuration(totalMinutes)}",
                 fontWeight = FontWeight.Bold,
-                color = Blue
+                color = Blue,
+                style = MaterialTheme.typography.bodyMedium
             )
         }
     }
@@ -595,7 +577,7 @@ private fun SummaryCard(
                 Color.White.copy(alpha = 0.13f),
                 RoundedCornerShape(14.dp)
             )
-            .padding(12.dp),
+            .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
