@@ -49,7 +49,6 @@ fun DashboardScreen(
     val today = remember { LocalDate.now() }
 
     var selectedDate by remember { mutableStateOf(today) }
-
     var selectedMonth by remember {
         mutableStateOf(
             com.github.mfathi91.time.PersianDate.of(
@@ -67,6 +66,8 @@ fun DashboardScreen(
         it.date == selectedDate
     }
 
+    val isSelectedFriday = selectedDate.dayOfWeek.value == 5
+
     val currentYear = selectedMonth.year
     val currentMonth = selectedMonth.monthValue
     val firstDay = selectedMonth.toGregorian()
@@ -76,7 +77,8 @@ fun DashboardScreen(
 
     val monthRecords = records.filter {
         JalaliDateUtils.getYear(it.date) == currentYear &&
-            JalaliDateUtils.getMonth(it.date) == currentMonth
+            JalaliDateUtils.getMonth(it.date) == currentMonth &&
+            it.date.dayOfWeek.value != 5
     }
 
     val workedDays = monthRecords.count {
@@ -138,6 +140,7 @@ fun DashboardScreen(
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold
                     )
+
                     Text(
                         "مدیریت روزهای کاری من",
                         color = Color.White.copy(alpha = 0.8f)
@@ -169,11 +172,13 @@ fun DashboardScreen(
                     numberFormat.format(workedDays),
                     Modifier.weight(1f)
                 )
+
                 SummaryCard(
                     "غیبت",
                     numberFormat.format(absentDays),
                     Modifier.weight(1f)
                 )
+
                 SummaryCard(
                     "مرخصی",
                     numberFormat.format(leaveDays),
@@ -352,14 +357,37 @@ fun DashboardScreen(
 
                     Spacer(Modifier.height(8.dp))
 
-                    if (selectedRecord != null) {
+                    // جمعه همیشه تعطیل است؛ حتی اگر سابقه قدیمی داشته باشد.
+                    if (isSelectedFriday) {
+                        Text(
+                            "جمعه - روز تعطیل هفتگی",
+                            color = Red,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        if (selectedRecord != null) {
+                            Spacer(Modifier.height(6.dp))
+
+                            Text(
+                                "سابقه قبلی این روز محفوظ است و در محاسبه حقوق لحاظ نمی‌شود.",
+                                color = Color.DarkGray,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    } else if (selectedRecord != null) {
                         Text(
                             text = when (selectedRecord.status) {
                                 AttendanceStatus.WORKED ->
                                     "کارکرد ثبت‌شده: ${formatDuration(selectedRecord.workedMinutes)}"
-                                AttendanceStatus.ABSENT -> "وضعیت: غیبت"
-                                AttendanceStatus.LEAVE -> "وضعیت: مرخصی"
-                                AttendanceStatus.HOLIDAY -> "وضعیت: تعطیل"
+
+                                AttendanceStatus.ABSENT ->
+                                    "وضعیت: غیبت"
+
+                                AttendanceStatus.LEAVE ->
+                                    "وضعیت: مرخصی"
+
+                                AttendanceStatus.HOLIDAY ->
+                                    "وضعیت: تعطیل"
                             },
                             color = Blue
                         )
@@ -376,7 +404,7 @@ fun DashboardScreen(
                             ) {
                                 Text("ویرایش ساعات کار")
                             }
-                        } else if (selectedDate.dayOfWeek.value != 5) {
+                        } else {
                             Text(
                                 "تغییر وضعیت این روز:",
                                 style = MaterialTheme.typography.bodyMedium
@@ -431,8 +459,6 @@ fun DashboardScreen(
                         ) {
                             Text("حذف وضعیت ثبت‌شده", color = Red)
                         }
-                    } else if (selectedDate.dayOfWeek.value == 5) {
-                        Text("جمعه - روز تعطیل", color = Red)
                     } else {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -508,7 +534,7 @@ fun DashboardScreen(
         }
     }
 
-    if (showWorkDialog) {
+    if (showWorkDialog && !isSelectedFriday) {
         WorkHoursDialog(
             initialMinutes = if (editingRecord) {
                 selectedRecord?.workedMinutes ?: 480
@@ -554,6 +580,7 @@ private fun SummaryCard(
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.titleLarge
         )
+
         Text(
             title,
             color = Color.White.copy(alpha = 0.85f),
@@ -649,7 +676,10 @@ private fun NumberControl(
                 Text("−")
             }
 
-            Text(value.toString(), fontWeight = FontWeight.Bold)
+            Text(
+                value.toString(),
+                fontWeight = FontWeight.Bold
+            )
 
             TextButton(
                 onClick = {
