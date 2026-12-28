@@ -19,10 +19,10 @@ import androidx.compose.ui.unit.dp
 import com.aminyaseri21.karshomar.core.common.JalaliDateUtils
 import com.aminyaseri21.karshomar.core.domain.AttendanceRecord
 import com.aminyaseri21.karshomar.core.domain.AttendanceStatus
+import com.github.mfathi91.time.PersianDate
 import java.time.LocalDate
 import java.text.NumberFormat
 import java.util.Locale
-
 
 private val monthNames = listOf(
     "فروردین", "اردیبهشت", "خرداد", "تیر",
@@ -48,7 +48,6 @@ fun DashboardScreen(
     val isDarkTheme = colorScheme.background.red < 0.2f
     val screenBackground = colorScheme.background
     val cardBackground = colorScheme.surface
-    val primaryText = colorScheme.onSurface
     val secondaryText = colorScheme.onSurfaceVariant
     val brandBlue = Color(0xFF123F80)
     val green = if (isDarkTheme) Color(0xFF70D5A6) else Color(0xFF239B69)
@@ -60,7 +59,7 @@ fun DashboardScreen(
     var selectedDate by remember { mutableStateOf(today) }
     var selectedMonth by remember {
         mutableStateOf(
-            com.github.mfathi91.time.PersianDate.of(
+            PersianDate.of(
                 JalaliDateUtils.getYear(today),
                 JalaliDateUtils.getMonth(today),
                 1
@@ -84,6 +83,7 @@ fun DashboardScreen(
     val monthLength = selectedMonth.lengthOfMonth()
     val firstDayOffset = (firstDay.dayOfWeek.value + 1) % 7
 
+    // تمام رکوردهای ماه، از جمله جمعه‌ها، در آمار حفظ می‌شوند.
     val monthRecords = records.filter {
         JalaliDateUtils.getYear(it.date) == currentYear &&
             JalaliDateUtils.getMonth(it.date) == currentMonth
@@ -301,69 +301,110 @@ fun DashboardScreen(
                         (0 until firstDayOffset).map { null } +
                             (1..monthLength).map { it }
 
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(7),
-                        modifier = Modifier.height(190.dp),
-                        userScrollEnabled = false
+                    val calendarRows = (firstDayOffset + monthLength + 6) / 7
+
+                    // ارتفاع تقویم بر اساس تعداد ردیف‌های ماه تنظیم می‌شود.
+                    // بنابراین هفته آخر ماه بدون اسکرول قابل مشاهده است.
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        items(calendarCells) { day ->
-                            if (day == null) {
-                                Box(
-                                    Modifier
-                                        .padding(2.dp)
-                                        .aspectRatio(1f)
-                                )
-                            } else {
-                                val date = com.github.mfathi91.time.PersianDate.of(
-                                    currentYear,
-                                    currentMonth,
-                                    day
-                                ).toGregorian()
+                        val cellWidth = maxWidth / 7
 
-                                val record = records.firstOrNull {
-                                    it.date == date
-                                }
-
-                                val isFriday = date.dayOfWeek.value == 5
-                                val isSelected = date == selectedDate
-
-                                val dayColor = when {
-                                    isSelected -> brandBlue
-                                    isFriday -> if (isDarkTheme) Color(0xFF492B32) else Color(0xFFFFE5E5)
-                                    record?.status == AttendanceStatus.HOLIDAY ->
-                                        if (isDarkTheme) Color(0xFF493A25) else Color(0xFFFFE5C2)
-                                    record?.status == AttendanceStatus.WORKED ->
-                                        if (isDarkTheme) Color(0xFF1F4538) else Color(0xFFDDF4E8)
-                                    record?.status == AttendanceStatus.ABSENT ->
-                                        if (isDarkTheme) Color(0xFF492B32) else Color(0xFFFFE1E1)
-                                    record?.status == AttendanceStatus.LEAVE ->
-                                        if (isDarkTheme) Color(0xFF493A25) else Color(0xFFFFEFD7)
-                                    else -> colorScheme.surfaceVariant
-                                }
-
-                                Box(
-                                    modifier = Modifier
-                                        .padding(2.dp)
-                                        .aspectRatio(1f)
-                                        .background(dayColor, CircleShape)
-                                        .clickable {
-                                            selectedDate = date
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        numberFormat.format(day),
-                                        color = when {
-                                            isSelected -> Color.White
-                                            isFriday -> red
-                                            else -> if (isDarkTheme) colorScheme.onSurface else Color(0xFF263238)
-                                        },
-                                        fontWeight = if (isSelected) {
-                                            FontWeight.Bold
-                                        } else {
-                                            FontWeight.Normal
-                                        }
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(7),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(cellWidth * calendarRows),
+                            userScrollEnabled = false
+                        ) {
+                            items(calendarCells) { day ->
+                                if (day == null) {
+                                    Box(
+                                        Modifier
+                                            .padding(2.dp)
+                                            .aspectRatio(1f)
                                     )
+                                } else {
+                                    // اصلاح خطای withDayOfMonth
+                                    val date = PersianDate
+                                        .of(currentYear, currentMonth, day)
+                                        .toGregorian()
+
+                                    val record = records.firstOrNull {
+                                        it.date == date
+                                    }
+
+                                    val isFriday = date.dayOfWeek.value == 5
+                                    val isSelected = date == selectedDate
+
+                                    val dayColor = when {
+                                        isSelected -> brandBlue
+                                        isFriday ->
+                                            if (isDarkTheme) {
+                                                Color(0xFF492B32)
+                                            } else {
+                                                Color(0xFFFFE5E5)
+                                            }
+
+                                        record?.status == AttendanceStatus.HOLIDAY ->
+                                            if (isDarkTheme) {
+                                                Color(0xFF493A25)
+                                            } else {
+                                                Color(0xFFFFE5C2)
+                                            }
+
+                                        record?.status == AttendanceStatus.WORKED ->
+                                            if (isDarkTheme) {
+                                                Color(0xFF1F4538)
+                                            } else {
+                                                Color(0xFFDDF4E8)
+                                            }
+
+                                        record?.status == AttendanceStatus.ABSENT ->
+                                            if (isDarkTheme) {
+                                                Color(0xFF492B32)
+                                            } else {
+                                                Color(0xFFFFE1E1)
+                                            }
+
+                                        record?.status == AttendanceStatus.LEAVE ->
+                                            if (isDarkTheme) {
+                                                Color(0xFF493A25)
+                                            } else {
+                                                Color(0xFFFFEFD7)
+                                            }
+
+                                        else -> colorScheme.surfaceVariant
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(2.dp)
+                                            .aspectRatio(1f)
+                                            .background(dayColor, CircleShape)
+                                            .clickable {
+                                                selectedDate = date
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            numberFormat.format(day),
+                                            color = when {
+                                                isSelected -> Color.White
+                                                isFriday -> red
+                                                else -> if (isDarkTheme) {
+                                                    colorScheme.onSurface
+                                                } else {
+                                                    Color(0xFF263238)
+                                                }
+                                            },
+                                            fontWeight = if (isSelected) {
+                                                FontWeight.Bold
+                                            } else {
+                                                FontWeight.Normal
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -588,12 +629,16 @@ fun DashboardScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onThemeModeChange(value) },
+                                .clickable {
+                                    onThemeModeChange(value)
+                                },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
                                 selected = themeMode == value,
-                                onClick = { onThemeModeChange(value) }
+                                onClick = {
+                                    onThemeModeChange(value)
+                                }
                             )
                             Text(label)
                         }
