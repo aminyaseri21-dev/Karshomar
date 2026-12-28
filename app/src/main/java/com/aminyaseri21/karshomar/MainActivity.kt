@@ -88,6 +88,9 @@ class MainActivity : ComponentActivity() {
                         onSaveStatus = { date, status ->
                             attendanceViewModel.saveStatus(date, status)
                         },
+                        onDeleteRecord = { date ->
+                            attendanceViewModel.deleteRecord(date)
+                        },
                         onSettingsClick = {
                             currentPage = "settings"
                         },
