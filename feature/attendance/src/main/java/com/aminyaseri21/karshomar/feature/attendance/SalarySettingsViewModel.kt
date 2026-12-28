@@ -3,87 +3,38 @@ package com.aminyaseri21.karshomar.feature.attendance
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.aminyaseri21.karshomar.core.data.AttendanceRepository
-import com.aminyaseri21.karshomar.core.domain.AttendanceRecord
-import com.aminyaseri21.karshomar.core.domain.AttendanceStatus
+import com.aminyaseri21.karshomar.core.data.SalarySettingsRepository
+import com.aminyaseri21.karshomar.core.domain.SalarySettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.time.DayOfWeek
-import java.time.LocalDate
 
-class AttendanceViewModel(
-    private val repository: AttendanceRepository
+class SalarySettingsViewModel(
+    private val repository: SalarySettingsRepository
 ) : ViewModel() {
 
-    private val _records =
-        MutableStateFlow<List<AttendanceRecord>>(emptyList())
+    private val _settings =
+        MutableStateFlow(SalarySettings())
 
-    val records: StateFlow<List<AttendanceRecord>> =
-        _records.asStateFlow()
+    val settings: StateFlow<SalarySettings> =
+        _settings.asStateFlow()
 
     init {
-        observeRecords()
+        observeSettings()
     }
 
-    private fun observeRecords() {
+    private fun observeSettings() {
         viewModelScope.launch {
-            repository.getAllRecords().collect { result ->
-                _records.value = result
+            repository.getSettings().collect { result ->
+                _settings.value = result
             }
         }
     }
 
-    private fun isFriday(date: LocalDate): Boolean {
-        return date.dayOfWeek == DayOfWeek.FRIDAY
-    }
-
-    fun saveWorkDay(date: LocalDate, workedMinutes: Int) {
-        if (isFriday(date)) return
-
-        require(workedMinutes in 1..1440) {
-            "Worked minutes must be between 1 and 1440"
-        }
-
+    fun saveSettings(settings: SalarySettings) {
         viewModelScope.launch {
-            repository.saveRecord(
-                AttendanceRecord(
-                    date = date,
-                    status = AttendanceStatus.WORKED,
-                    workedMinutes = workedMinutes
-                )
-            )
+            repository.saveSettings(settings)
         }
-    }
-
-    fun saveFullWorkDay(date: LocalDate) {
-        if (isFriday(date)) return
-        saveWorkDay(date, 480)
-    }
-
-    fun saveStatus(date: LocalDate, status: AttendanceStatus) {
-        if (isFriday(date)) return
-        if (status == AttendanceStatus.WORKED) return
-
-        viewModelScope.launch {
-            repository.saveRecord(
-                AttendanceRecord(
-                    date = date,
-                    status = status,
-                    workedMinutes = 0
-                )
-            )
-        }
-    }
-
-    fun deleteRecord(date: LocalDate) {
-        viewModelScope.launch {
-            repository.deleteRecord(date)
-        }
-    }
-
-    fun getRecord(date: LocalDate): AttendanceRecord? {
-        return _records.value.firstOrNull { it.date == date }
     }
 }
