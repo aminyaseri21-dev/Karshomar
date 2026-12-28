@@ -44,7 +44,8 @@ fun DashboardScreen(
     onSaveStatus: (LocalDate, AttendanceStatus) -> Unit,
     onDeleteRecord: (LocalDate) -> Unit,
     onSettingsClick: () -> Unit = {},
-    onReportsClick: () -> Unit = {}
+    onReportsClick: () -> Unit = {},
+    onSalaryClick: () -> Unit = {}
 ) {
     val today = remember { LocalDate.now() }
 
@@ -205,8 +206,23 @@ fun DashboardScreen(
                     fontWeight = FontWeight.Bold
                 )
 
-                TextButton(onClick = onReportsClick) {
-                    Text("گزارش حقوق")
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = onSalaryClick,
+                        contentPadding = PaddingValues(horizontal = 6.dp)
+                    ) {
+                        Text("حقوق ماهانه")
+                    }
+
+                    TextButton(
+                        onClick = onReportsClick,
+                        contentPadding = PaddingValues(horizontal = 6.dp)
+                    ) {
+                        Text("گزارش‌ها")
+                    }
                 }
             }
 
