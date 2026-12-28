@@ -61,6 +61,7 @@ fun DashboardScreen(
     }
 
     var showWorkDialog by remember { mutableStateOf(false) }
+    var editingRecord by remember { mutableStateOf(false) }
 
     val selectedRecord = records.firstOrNull {
         it.date == selectedDate
@@ -363,6 +364,66 @@ fun DashboardScreen(
                             color = Blue
                         )
 
+                        Spacer(Modifier.height(8.dp))
+
+                        if (selectedRecord.status == AttendanceStatus.WORKED) {
+                            Button(
+                                onClick = {
+                                    editingRecord = true
+                                    showWorkDialog = true
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("ویرایش ساعات کار")
+                            }
+                        } else if (selectedDate.dayOfWeek.value != 5) {
+                            Text(
+                                "تغییر وضعیت این روز:",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+
+                            Spacer(Modifier.height(6.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = {
+                                        onSaveWorkDay(selectedDate, 480)
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Green
+                                    )
+                                ) {
+                                    Text("روز کامل")
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        onSaveStatus(
+                                            selectedDate,
+                                            if (selectedRecord.status == AttendanceStatus.ABSENT) {
+                                                AttendanceStatus.LEAVE
+                                            } else {
+                                                AttendanceStatus.ABSENT
+                                            }
+                                        )
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        if (selectedRecord.status == AttendanceStatus.ABSENT) {
+                                            "مرخصی"
+                                        } else {
+                                            "غیبت"
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
                         TextButton(
                             onClick = {
                                 onDeleteRecord(selectedDate)
@@ -391,6 +452,7 @@ fun DashboardScreen(
 
                             OutlinedButton(
                                 onClick = {
+                                    editingRecord = false
                                     showWorkDialog = true
                                 },
                                 modifier = Modifier.weight(1f)
@@ -448,12 +510,24 @@ fun DashboardScreen(
 
     if (showWorkDialog) {
         WorkHoursDialog(
+            initialMinutes = if (editingRecord) {
+                selectedRecord?.workedMinutes ?: 480
+            } else {
+                480
+            },
+            title = if (editingRecord) {
+                "ویرایش ساعات کار"
+            } else {
+                "ثبت ساعات کار"
+            },
             onDismiss = {
                 showWorkDialog = false
+                editingRecord = false
             },
             onConfirm = { hours, minutes ->
                 onSaveWorkDay(selectedDate, hours * 60 + minutes)
                 showWorkDialog = false
+                editingRecord = false
             }
         )
     }
@@ -490,20 +564,27 @@ private fun SummaryCard(
 
 @Composable
 private fun WorkHoursDialog(
+    initialMinutes: Int,
+    title: String,
     onDismiss: () -> Unit,
     onConfirm: (Int, Int) -> Unit
 ) {
-    var hours by remember { mutableIntStateOf(8) }
-    var minutes by remember { mutableIntStateOf(0) }
+    var hours by remember(initialMinutes) {
+        mutableIntStateOf(initialMinutes / 60)
+    }
+
+    var minutes by remember(initialMinutes) {
+        mutableIntStateOf(initialMinutes % 60)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("ثبت ساعات کار") },
+        title = { Text(title) },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("مدت کارکرد امروز را وارد کن.")
+                Text("مدت کارکرد را وارد کن.")
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -528,7 +609,8 @@ private fun WorkHoursDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (hours * 60 + minutes > 0 &&
+                    if (
+                        hours * 60 + minutes > 0 &&
                         !(hours == 24 && minutes > 0)
                     ) {
                         onConfirm(hours, minutes)
@@ -537,7 +619,7 @@ private fun WorkHoursDialog(
                 enabled = hours * 60 + minutes > 0 &&
                     !(hours == 24 && minutes > 0)
             ) {
-                Text("ثبت")
+                Text("ذخیره")
             }
         },
         dismissButton = {
