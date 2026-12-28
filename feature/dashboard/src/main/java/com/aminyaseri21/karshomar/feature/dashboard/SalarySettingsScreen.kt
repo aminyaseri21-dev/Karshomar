@@ -1,4 +1,3 @@
-
 package com.aminyaseri21.karshomar.feature.dashboard
 
 import androidx.compose.foundation.layout.Arrangement
@@ -67,9 +66,7 @@ fun SalarySettingsScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            OutlinedButton(
-                onClick = onBack
-            ) {
+            OutlinedButton(onClick = onBack) {
                 Text("بازگشت")
             }
 
@@ -87,8 +84,16 @@ fun SalarySettingsScreen(
         OutlinedTextField(
             value = dailyWageText,
             onValueChange = { value ->
-                if (value.all { it.isDigit() }) {
-                    dailyWageText = value
+                val normalized = value.map { char ->
+                    when (char) {
+                        in '۰'..'۹' -> char - '۰' + '0'.code
+                        in '٠'..'٩' -> char - '٠' + '0'.code
+                        else -> char
+                    }
+                }
+
+                if (normalized.all { it.isDigit() }) {
+                    dailyWageText = normalized
                 }
             },
             modifier = Modifier.fillMaxWidth(),
