@@ -8,30 +8,38 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aminyaseri21.karshomar.core.domain.AttendanceRecord
 import com.aminyaseri21.karshomar.core.domain.SalaryCalculator
 import com.aminyaseri21.karshomar.core.domain.SalarySettings
 import java.text.NumberFormat
-import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
 
 @Composable
 fun MonthlySalaryScreen(
     records: List<AttendanceRecord>,
-    settings: SalarySettings
+    settings: SalarySettings,
+    onBack: () -> Unit = {}
 ) {
-    val currentMonth = YearMonth.now()
+    var selectedMonth by remember {
+        mutableStateOf(YearMonth.now())
+    }
 
     val monthlyRecords = records.filter {
-        YearMonth.from(it.date) == currentMonth
+        YearMonth.from(it.date) == selectedMonth
     }
 
     val result = SalaryCalculator.calculateMonth(
@@ -62,16 +70,60 @@ fun MonthlySalaryScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = "گزارش حقوق ماهانه",
-            style = MaterialTheme.typography.headlineSmall
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            OutlinedButton(onClick = onBack) {
+                Text("بازگشت")
+            }
 
-        Text(
-            text = "ماه ${formatter.format(currentMonth.monthValue)} " +
-                "سال ${formatter.format(currentMonth.year)}",
-            style = MaterialTheme.typography.bodyMedium
-        )
+            Text(
+                text = "گزارش حقوق ماهانه",
+                style = MaterialTheme.typography.headlineSmall
+            )
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        selectedMonth = selectedMonth.minusMonths(1)
+                    }
+                ) {
+                    Text("ماه قبل")
+                }
+
+                Column {
+                    Text(
+                        text = formatter.format(
+                            selectedMonth.monthValue
+                        ),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+
+                    Text(
+                        text = formatter.format(selectedMonth.year),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        selectedMonth = selectedMonth.plusMonths(1)
+                    }
+                ) {
+                    Text("ماه بعد")
+                }
+            }
+        }
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -156,9 +208,7 @@ fun MonthlySalaryScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text("دستمزد روزانه: ${money(settings.dailyWage)}")
-
                 Text("دستمزد ساعتی: ${money(settings.hourlyWage)}")
-
                 Text("نرخ اضافه‌کاری: برابر ساعت عادی")
             }
         }
