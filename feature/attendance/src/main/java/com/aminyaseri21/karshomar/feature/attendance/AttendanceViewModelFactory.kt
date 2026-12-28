@@ -1,10 +1,8 @@
-
 package com.aminyaseri21.karshomar.feature.attendance
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.aminyaseri21.karshomar.core.data.AttendanceRepository
-import com.aminyaseri21.karshomar.core.database.DatabaseProvider
 
 class AttendanceViewModelFactory(
     private val repository: AttendanceRepository
