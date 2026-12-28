@@ -18,6 +18,7 @@ import com.aminyaseri21.karshomar.feature.attendance.AttendanceViewModelFactory
 import com.aminyaseri21.karshomar.feature.attendance.SalarySettingsViewModel
 import com.aminyaseri21.karshomar.feature.attendance.SalarySettingsViewModelFactory
 import com.aminyaseri21.karshomar.feature.dashboard.DashboardScreen
+import com.aminyaseri21.karshomar.feature.dashboard.MonthlySalaryScreen
 import com.aminyaseri21.karshomar.feature.dashboard.SalarySettingsScreen
 
 class MainActivity : ComponentActivity() {
@@ -51,33 +52,47 @@ class MainActivity : ComponentActivity() {
             val records by attendanceViewModel.records.collectAsState()
             val settings by salarySettingsViewModel.settings.collectAsState()
 
-            var showSalarySettings by remember {
-                mutableStateOf(false)
+            var currentPage by remember {
+                mutableStateOf("dashboard")
             }
 
-            if (showSalarySettings) {
-                SalarySettingsScreen(
-                    settings = settings,
-                    onSave = { newSettings ->
-                        salarySettingsViewModel.saveSettings(newSettings)
-                    },
-                    onBack = {
-                        showSalarySettings = false
-                    }
-                )
-            } else {
-                DashboardScreen(
-                    records = records,
-                    onSaveWorkDay = { date, minutes ->
-                        attendanceViewModel.saveWorkDay(date, minutes)
-                    },
-                    onSaveStatus = { date, status ->
-                        attendanceViewModel.saveStatus(date, status)
-                    },
-                    onSettingsClick = {
-                        showSalarySettings = true
-                    }
-                )
+            when (currentPage) {
+                "settings" -> {
+                    SalarySettingsScreen(
+                        settings = settings,
+                        onSave = { newSettings ->
+                            salarySettingsViewModel.saveSettings(newSettings)
+                        },
+                        onBack = {
+                            currentPage = "dashboard"
+                        }
+                    )
+                }
+
+                "salary" -> {
+                    MonthlySalaryScreen(
+                        records = records,
+                        settings = settings
+                    )
+                }
+
+                else -> {
+                    DashboardScreen(
+                        records = records,
+                        onSaveWorkDay = { date, minutes ->
+                            attendanceViewModel.saveWorkDay(date, minutes)
+                        },
+                        onSaveStatus = { date, status ->
+                            attendanceViewModel.saveStatus(date, status)
+                        },
+                        onSettingsClick = {
+                            currentPage = "settings"
+                        },
+                        onReportsClick = {
+                            currentPage = "salary"
+                        }
+                    )
+                }
             }
         }
     }
