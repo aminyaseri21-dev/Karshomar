@@ -1,4 +1,3 @@
-
 package com.aminyaseri21.karshomar
 
 import android.os.Bundle
@@ -13,6 +12,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aminyaseri21.karshomar.core.data.AttendanceRepository
 import com.aminyaseri21.karshomar.core.data.SalarySettingsRepository
 import com.aminyaseri21.karshomar.core.database.DatabaseProvider
+import com.aminyaseri21.karshomar.core.designsystem.KarshomarTheme
 import com.aminyaseri21.karshomar.feature.attendance.AttendanceViewModel
 import com.aminyaseri21.karshomar.feature.attendance.AttendanceViewModelFactory
 import com.aminyaseri21.karshomar.feature.attendance.SalarySettingsViewModel
@@ -28,104 +28,51 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val database = DatabaseProvider.getDatabase(this)
-
-        val attendanceRepository =
-            AttendanceRepository(database.attendanceDao())
-
-        val salarySettingsRepository =
-            SalarySettingsRepository(database.salarySettingsDao())
-
-        val attendanceFactory =
-            AttendanceViewModelFactory(attendanceRepository)
-
-        val salarySettingsFactory =
-            SalarySettingsViewModelFactory(salarySettingsRepository)
+        val attendanceRepository = AttendanceRepository(database.attendanceDao())
+        val salarySettingsRepository = SalarySettingsRepository(database.salarySettingsDao())
+        val attendanceFactory = AttendanceViewModelFactory(attendanceRepository)
+        val salarySettingsFactory = SalarySettingsViewModelFactory(salarySettingsRepository)
 
         setContent {
-            val attendanceViewModel: AttendanceViewModel = viewModel(
-                factory = attendanceFactory
-            )
+            KarshomarTheme {
+                val attendanceViewModel: AttendanceViewModel = viewModel(
+                    factory = attendanceFactory
+                )
+                val salarySettingsViewModel: SalarySettingsViewModel = viewModel(
+                    factory = salarySettingsFactory
+                )
 
-            val salarySettingsViewModel: SalarySettingsViewModel = viewModel(
-                factory = salarySettingsFactory
-            )
+                val records by attendanceViewModel.records.collectAsState()
+                val settings by salarySettingsViewModel.settings.collectAsState()
+                var currentPage by remember { mutableStateOf("dashboard") }
 
-            val records by attendanceViewModel.records.collectAsState()
-            val settings by salarySettingsViewModel.settings.collectAsState()
-
-            var currentPage by remember {
-                mutableStateOf("dashboard")
-            }
-
-            when (currentPage) {
-
-                "settings" -> {
-                    SalarySettingsScreen(
+                when (currentPage) {
+                    "settings" -> SalarySettingsScreen(
                         settings = settings,
-                        onSave = { newSettings ->
-                            salarySettingsViewModel.saveSettings(
-                                newSettings
-                            )
-                        },
-                        onBack = {
-                            currentPage = "dashboard"
-                        }
+                        onSave = salarySettingsViewModel::saveSettings,
+                        onBack = { currentPage = "dashboard" }
                     )
-                }
 
-                "salary" -> {
-                    MonthlySalaryScreen(
+                    "salary" -> MonthlySalaryScreen(
                         records = records,
                         settings = settings,
-                        onBack = {
-                            currentPage = "dashboard"
-                        }
+                        onBack = { currentPage = "dashboard" }
                     )
-                }
 
-                "reports" -> {
-                    ReportsScreen(
+                    "reports" -> ReportsScreen(
                         records = records,
                         settings = settings,
-                        onBack = {
-                            currentPage = "dashboard"
-                        }
+                        onBack = { currentPage = "dashboard" }
                     )
-                }
 
-                else -> {
-                    DashboardScreen(
+                    else -> DashboardScreen(
                         records = records,
-
-                        onSaveWorkDay = { date, minutes ->
-                            attendanceViewModel.saveWorkDay(
-                                date,
-                                minutes
-                            )
-                        },
-
-                        onSaveStatus = { date, status ->
-                            attendanceViewModel.saveStatus(
-                                date,
-                                status
-                            )
-                        },
-
-                        onDeleteRecord = { date ->
-                            attendanceViewModel.deleteRecord(date)
-                        },
-
-                        onSettingsClick = {
-                            currentPage = "settings"
-                        },
-
-                        onReportsClick = {
-                            currentPage = "reports"
-                        },
-
-                        onSalaryClick = {
-                            currentPage = "salary"
-                        }
+                        onSaveWorkDay = attendanceViewModel::saveWorkDay,
+                        onSaveStatus = attendanceViewModel::saveStatus,
+                        onDeleteRecord = attendanceViewModel::deleteRecord,
+                        onSettingsClick = { currentPage = "settings" },
+                        onReportsClick = { currentPage = "reports" },
+                        onSalaryClick = { currentPage = "salary" }
                     )
                 }
             }
