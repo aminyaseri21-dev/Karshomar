@@ -15,19 +15,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.aminyaseri21.karshomar.core.common.JalaliDateUtils
 import com.aminyaseri21.karshomar.core.domain.AttendanceRecord
 import com.aminyaseri21.karshomar.core.domain.AttendanceStatus
-import com.aminyaseri21.karshomar.core.common.JalaliDateUtils
-import com.github.mfathi91.time.PersianDate
-import java.text.NumberFormat
 import java.time.LocalDate
+import java.text.NumberFormat
 import java.util.Locale
 
 private val Blue = Color(0xFF123F80)
 private val Green = Color(0xFF239B69)
 private val Red = Color(0xFFD94B4B)
-private val Orange = Color(0xFFE69A32)
 private val LightBackground = Color(0xFFF4F6FA)
 
 private val monthNames = listOf(
@@ -36,15 +35,14 @@ private val monthNames = listOf(
     "آذر", "دی", "بهمن", "اسفند"
 )
 
-private val weekDays = listOf(
-    "ش", "ی", "د", "س", "چ", "پ", "ج"
-)
+private val weekDays = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
 
 @Composable
 fun DashboardScreen(
     records: List<AttendanceRecord>,
     onSaveWorkDay: (LocalDate, Int) -> Unit,
     onSaveStatus: (LocalDate, AttendanceStatus) -> Unit,
+    onDeleteRecord: (LocalDate) -> Unit,
     onSettingsClick: () -> Unit = {},
     onReportsClick: () -> Unit = {}
 ) {
@@ -54,7 +52,7 @@ fun DashboardScreen(
 
     var selectedMonth by remember {
         mutableStateOf(
-            PersianDate.of(
+            com.github.mfathi91.time.PersianDate.of(
                 JalaliDateUtils.getYear(today),
                 JalaliDateUtils.getMonth(today),
                 1
@@ -70,12 +68,10 @@ fun DashboardScreen(
 
     val currentYear = selectedMonth.year
     val currentMonth = selectedMonth.monthValue
-
     val firstDay = selectedMonth.toGregorian()
     val monthLength = selectedMonth.lengthOfMonth()
 
-    val firstDayOffset =
-        (firstDay.dayOfWeek.value + 1) % 7
+    val firstDayOffset = (firstDay.dayOfWeek.value + 1) % 7
 
     val monthRecords = records.filter {
         JalaliDateUtils.getYear(it.date) == currentYear &&
@@ -143,8 +139,7 @@ fun DashboardScreen(
                     )
                     Text(
                         "مدیریت روزهای کاری من",
-                        color = Color.White.copy(alpha = 0.8f),
-                        style = MaterialTheme.typography.bodyMedium
+                        color = Color.White.copy(alpha = 0.8f)
                     )
                 }
 
@@ -169,19 +164,19 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 SummaryCard(
-                    title = "روز کاری",
-                    value = numberFormat.format(workedDays),
-                    modifier = Modifier.weight(1f)
+                    "روز کاری",
+                    numberFormat.format(workedDays),
+                    Modifier.weight(1f)
                 )
                 SummaryCard(
-                    title = "غیبت",
-                    value = numberFormat.format(absentDays),
-                    modifier = Modifier.weight(1f)
+                    "غیبت",
+                    numberFormat.format(absentDays),
+                    Modifier.weight(1f)
                 )
                 SummaryCard(
-                    title = "مرخصی",
-                    value = numberFormat.format(leaveDays),
-                    modifier = Modifier.weight(1f)
+                    "مرخصی",
+                    numberFormat.format(leaveDays),
+                    Modifier.weight(1f)
                 )
             }
         }
@@ -216,9 +211,7 @@ fun DashboardScreen(
                 ),
                 shape = RoundedCornerShape(20.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(14.dp)
-                ) {
+                Column(Modifier.padding(14.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -226,8 +219,7 @@ fun DashboardScreen(
                     ) {
                         TextButton(
                             onClick = {
-                                selectedMonth =
-                                    selectedMonth.plusMonths(-1)
+                                selectedMonth = selectedMonth.plusMonths(-1)
                                 selectedDate = selectedMonth.toGregorian()
                             }
                         ) {
@@ -236,14 +228,12 @@ fun DashboardScreen(
 
                         Text(
                             "${monthNames[currentMonth - 1]} $currentYear",
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium
+                            fontWeight = FontWeight.Bold
                         )
 
                         TextButton(
                             onClick = {
-                                selectedMonth =
-                                    selectedMonth.plusMonths(1)
+                                selectedMonth = selectedMonth.plusMonths(1)
                                 selectedDate = selectedMonth.toGregorian()
                             }
                         ) {
@@ -253,16 +243,14 @@ fun DashboardScreen(
 
                     Spacer(Modifier.height(12.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    Row(Modifier.fillMaxWidth()) {
                         weekDays.forEachIndexed { index, day ->
                             Text(
                                 text = day,
                                 modifier = Modifier.weight(1f),
                                 color = if (index == 6) Red else Color.DarkGray,
                                 fontWeight = FontWeight.Bold,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -281,7 +269,7 @@ fun DashboardScreen(
                         items(calendarCells) { day ->
                             if (day == null) {
                                 Box(
-                                    modifier = Modifier
+                                    Modifier
                                         .padding(3.dp)
                                         .aspectRatio(1f)
                                 )
@@ -294,9 +282,7 @@ fun DashboardScreen(
                                     it.date == date
                                 }
 
-                                val isFriday =
-                                    date.dayOfWeek.value == 5
-
+                                val isFriday = date.dayOfWeek.value == 5
                                 val isSelected = date == selectedDate
 
                                 val dayColor = when {
@@ -311,20 +297,11 @@ fun DashboardScreen(
                                     else -> Color(0xFFF1F3F7)
                                 }
 
-                                val textColor = when {
-                                    isSelected -> Color.White
-                                    isFriday -> Red
-                                    else -> Color(0xFF263238)
-                                }
-
                                 Box(
                                     modifier = Modifier
                                         .padding(3.dp)
                                         .aspectRatio(1f)
-                                        .background(
-                                            dayColor,
-                                            CircleShape
-                                        )
+                                        .background(dayColor, CircleShape)
                                         .clickable {
                                             selectedDate = date
                                         },
@@ -332,7 +309,11 @@ fun DashboardScreen(
                                 ) {
                                     Text(
                                         numberFormat.format(day),
-                                        color = textColor,
+                                        color = when {
+                                            isSelected -> Color.White
+                                            isFriday -> Red
+                                            else -> Color(0xFF263238)
+                                        },
                                         fontWeight = if (isSelected) {
                                             FontWeight.Bold
                                         } else {
@@ -384,19 +365,13 @@ fun DashboardScreen(
 
                         TextButton(
                             onClick = {
-                                onSaveStatus(
-                                    selectedDate,
-                                    AttendanceStatus.HOLIDAY
-                                )
+                                onDeleteRecord(selectedDate)
                             }
                         ) {
-                            Text("حذف وضعیت ثبت‌شده")
+                            Text("حذف وضعیت ثبت‌شده", color = Red)
                         }
                     } else if (selectedDate.dayOfWeek.value == 5) {
-                        Text(
-                            "جمعه - روز تعطیل",
-                            color = Red
-                        )
+                        Text("جمعه - روز تعطیل", color = Red)
                     } else {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -477,10 +452,7 @@ fun DashboardScreen(
                 showWorkDialog = false
             },
             onConfirm = { hours, minutes ->
-                onSaveWorkDay(
-                    selectedDate,
-                    hours * 60 + minutes
-                )
+                onSaveWorkDay(selectedDate, hours * 60 + minutes)
                 showWorkDialog = false
             }
         )
@@ -526,9 +498,7 @@ private fun WorkHoursDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text("ثبت ساعات کار")
-        },
+        title = { Text("ثبت ساعات کار") },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -558,11 +528,14 @@ private fun WorkHoursDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (hours * 60 + minutes > 0) {
+                    if (hours * 60 + minutes > 0 &&
+                        !(hours == 24 && minutes > 0)
+                    ) {
                         onConfirm(hours, minutes)
                     }
                 },
-                enabled = hours * 60 + minutes > 0
+                enabled = hours * 60 + minutes > 0 &&
+                    !(hours == 24 && minutes > 0)
             ) {
                 Text("ثبت")
             }
@@ -582,14 +555,10 @@ private fun NumberControl(
     onChange: (Int) -> Unit,
     max: Int
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label)
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(
                 onClick = {
                     if (value > 0) onChange(value - 1)
@@ -598,10 +567,7 @@ private fun NumberControl(
                 Text("−")
             }
 
-            Text(
-                value.toString(),
-                fontWeight = FontWeight.Bold
-            )
+            Text(value.toString(), fontWeight = FontWeight.Bold)
 
             TextButton(
                 onClick = {
