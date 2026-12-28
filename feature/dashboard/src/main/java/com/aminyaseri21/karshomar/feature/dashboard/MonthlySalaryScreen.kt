@@ -22,10 +22,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aminyaseri21.karshomar.core.domain.AttendanceRecord
+import com.aminyaseri21.karshomar.core.domain.AttendanceStatus
 import com.aminyaseri21.karshomar.core.domain.SalaryCalculator
 import com.aminyaseri21.karshomar.core.domain.SalarySettings
 import com.github.mfathi91.time.PersianDate
 import java.text.NumberFormat
+import java.time.DayOfWeek
 import java.util.Locale
 
 private val persianMonthNames = listOf(
@@ -68,9 +70,27 @@ fun MonthlySalaryScreen(
     val startDate = selectedMonth.toGregorian()
     val endDate = nextMonth.toGregorian()
 
+    // سوابق ماه انتخاب‌شده؛ جمعه‌ها در گزارش محاسبه نمی‌شوند.
     val monthlyRecords = records.filter { record ->
         !record.date.isBefore(startDate) &&
-            record.date.isBefore(endDate)
+            record.date.isBefore(endDate) &&
+            record.date.dayOfWeek != DayOfWeek.FRIDAY
+    }
+
+    val workedDays = monthlyRecords.count {
+        it.status == AttendanceStatus.WORKED
+    }
+
+    val absentDays = monthlyRecords.count {
+        it.status == AttendanceStatus.ABSENT
+    }
+
+    val leaveDays = monthlyRecords.count {
+        it.status == AttendanceStatus.LEAVE
+    }
+
+    val holidayDays = monthlyRecords.count {
+        it.status == AttendanceStatus.HOLIDAY
     }
 
     val result = SalaryCalculator.calculateMonth(
@@ -188,6 +208,52 @@ fun MonthlySalaryScreen(
                     text = money(result.totalPay),
                     style = MaterialTheme.typography.headlineMedium
                 )
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "خلاصه روزهای ماه",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("روزهای کارکرد")
+                    Text(formatter.format(workedDays))
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("روزهای غیبت")
+                    Text(formatter.format(absentDays))
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("روزهای مرخصی")
+                    Text(formatter.format(leaveDays))
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("تعطیلات رسمی ثبت‌شده")
+                    Text(formatter.format(holidayDays))
+                }
             }
         }
 
