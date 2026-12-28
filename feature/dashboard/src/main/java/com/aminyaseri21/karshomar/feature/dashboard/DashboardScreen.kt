@@ -27,6 +27,7 @@ import java.util.Locale
 private val Blue = Color(0xFF123F80)
 private val Green = Color(0xFF239B69)
 private val Red = Color(0xFFD94B4B)
+private val HolidayOrange = Color(0xFFFFA726)
 private val LightBackground = Color(0xFFF4F6FA)
 
 private val monthNames = listOf(
@@ -294,6 +295,8 @@ fun DashboardScreen(
                                 val dayColor = when {
                                     isSelected -> Blue
                                     isFriday -> Color(0xFFFFE5E5)
+                                    record?.status == AttendanceStatus.HOLIDAY ->
+                                        Color(0xFFFFE5C2)
                                     record?.status == AttendanceStatus.WORKED ->
                                         Color(0xFFDDF4E8)
                                     record?.status == AttendanceStatus.ABSENT ->
@@ -387,9 +390,15 @@ fun DashboardScreen(
                                     "وضعیت: مرخصی"
 
                                 AttendanceStatus.HOLIDAY ->
-                                    "وضعیت: تعطیل"
+                                    "وضعیت: تعطیل رسمی"
                             },
-                            color = Blue
+                            color = if (
+                                selectedRecord.status == AttendanceStatus.HOLIDAY
+                            ) {
+                                HolidayOrange
+                            } else {
+                                Blue
+                            }
                         )
 
                         Spacer(Modifier.height(8.dp))
@@ -491,7 +500,7 @@ fun DashboardScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             OutlinedButton(
                                 onClick = {
@@ -518,6 +527,21 @@ fun DashboardScreen(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text("مرخصی")
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    onSaveStatus(
+                                        selectedDate,
+                                        AttendanceStatus.HOLIDAY
+                                    )
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = HolidayOrange
+                                )
+                            ) {
+                                Text("تعطیل")
                             }
                         }
                     }
