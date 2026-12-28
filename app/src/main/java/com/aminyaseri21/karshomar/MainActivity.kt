@@ -3,6 +3,7 @@ package com.aminyaseri21.karshomar
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,9 +33,21 @@ class MainActivity : ComponentActivity() {
         val salarySettingsRepository = SalarySettingsRepository(database.salarySettingsDao())
         val attendanceFactory = AttendanceViewModelFactory(attendanceRepository)
         val salarySettingsFactory = SalarySettingsViewModelFactory(salarySettingsRepository)
+        val preferences = getSharedPreferences("karshomar_preferences", MODE_PRIVATE)
 
         setContent {
-            KarshomarTheme {
+            var themeMode by remember {
+                mutableStateOf(preferences.getString("theme_mode", "system") ?: "system")
+            }
+
+            val systemDark = isSystemInDarkTheme()
+            val useDarkTheme = when (themeMode) {
+                "dark" -> true
+                "light" -> false
+                else -> systemDark
+            }
+
+            KarshomarTheme(darkTheme = useDarkTheme) {
                 val attendanceViewModel: AttendanceViewModel = viewModel(
                     factory = attendanceFactory
                 )
@@ -72,7 +85,12 @@ class MainActivity : ComponentActivity() {
                         onDeleteRecord = attendanceViewModel::deleteRecord,
                         onSettingsClick = { currentPage = "settings" },
                         onReportsClick = { currentPage = "reports" },
-                        onSalaryClick = { currentPage = "salary" }
+                        onSalaryClick = { currentPage = "salary" },
+                        themeMode = themeMode,
+                        onThemeModeChange = { selectedMode ->
+                            themeMode = selectedMode
+                            preferences.edit().putString("theme_mode", selectedMode).apply()
+                        }
                     )
                 }
             }
