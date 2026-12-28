@@ -1,6 +1,7 @@
 
 package com.aminyaseri21.karshomar.core.domain
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 enum class AttendanceStatus {
@@ -45,23 +46,31 @@ object SalaryCalculator {
         require(dailyWage >= 0)
         require(overtimeMultiplier >= 0.0)
 
-        if (record.status != AttendanceStatus.WORKED) {
+        if (
+            record.date.dayOfWeek == DayOfWeek.FRIDAY ||
+            record.status != AttendanceStatus.WORKED
+        ) {
             return SalaryBreakdown(0, 0, 0, 0)
         }
 
         val regularMinutes =
-            minOf(record.workedMinutes, NORMAL_DAILY_MINUTES.toInt())
+            minOf(
+                record.workedMinutes,
+                NORMAL_DAILY_MINUTES.toInt()
+            )
 
         val overtimeMinutes =
-            maxOf(0, record.workedMinutes - NORMAL_DAILY_MINUTES.toInt())
+            maxOf(
+                0,
+                record.workedMinutes - NORMAL_DAILY_MINUTES.toInt()
+            )
 
-        // نرخ هر دقیقه: دستمزد روزانه تقسیم بر 480 دقیقه
-        val minuteRate = dailyWage.toDouble() / NORMAL_DAILY_MINUTES
+        val minuteRate =
+            dailyWage.toDouble() / NORMAL_DAILY_MINUTES
 
         val regularPay =
             (regularMinutes * minuteRate).toLong()
 
-        // اضافه کاری بدون ضریب اضافی
         val overtimePay =
             (overtimeMinutes * minuteRate * overtimeMultiplier).toLong()
 
@@ -84,10 +93,18 @@ object SalaryCalculator {
         }
 
         return SalaryBreakdown(
-            regularMinutes = dailyResults.sumOf { it.regularMinutes },
-            overtimeMinutes = dailyResults.sumOf { it.overtimeMinutes },
-            regularPay = dailyResults.sumOf { it.regularPay },
-            overtimePay = dailyResults.sumOf { it.overtimePay }
+            regularMinutes = dailyResults.sumOf {
+                it.regularMinutes
+            },
+            overtimeMinutes = dailyResults.sumOf {
+                it.overtimeMinutes
+            },
+            regularPay = dailyResults.sumOf {
+                it.regularPay
+            },
+            overtimePay = dailyResults.sumOf {
+                it.overtimePay
+            }
         )
     }
 }
