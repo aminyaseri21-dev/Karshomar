@@ -1,4 +1,3 @@
-
 package com.aminyaseri21.karshomar.core.database
 
 import android.content.Context
@@ -23,6 +22,21 @@ object DatabaseProvider {
         }
     }
 
+    private val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS advances (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    amount INTEGER NOT NULL,
+                    date TEXT NOT NULL,
+                    note TEXT NOT NULL
+                )
+                """.trimIndent()
+            )
+        }
+    }
+
     @Volatile
     private var INSTANCE: AppDatabase? = null
 
@@ -33,7 +47,10 @@ object DatabaseProvider {
                 AppDatabase::class.java,
                 "karshomar_database"
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3
+                )
                 .build()
                 .also {
                     INSTANCE = it
