@@ -45,7 +45,9 @@ fun DashboardScreen(
     onDeleteRecord: (LocalDate) -> Unit,
     onSettingsClick: () -> Unit = {},
     onReportsClick: () -> Unit = {},
-    onSalaryClick: () -> Unit = {}
+    onSalaryClick: () -> Unit = {},
+    themeMode: String = "system",
+    onThemeModeChange: (String) -> Unit = {}
 ) {
     val today = remember { LocalDate.now() }
 
@@ -61,6 +63,7 @@ fun DashboardScreen(
     }
 
     var showWorkDialog by remember { mutableStateOf(false) }
+    var showThemeDialog by remember { mutableStateOf(false) }
     var editingRecord by remember { mutableStateOf(false) }
 
     val selectedRecord = records.firstOrNull {
@@ -149,8 +152,16 @@ fun DashboardScreen(
                     )
                 }
 
-                TextButton(onClick = onSettingsClick) {
-                    Text("تنظیمات", color = Color.White)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    TextButton(onClick = { showThemeDialog = true }) {
+                        Text("ظاهر", color = Color.White)
+                    }
+                    TextButton(onClick = onSettingsClick) {
+                        Text("تنظیمات", color = Color.White)
+                    }
                 }
             }
 
@@ -554,6 +565,40 @@ fun DashboardScreen(
                 style = MaterialTheme.typography.bodyMedium
             )
         }
+    }
+
+    if (showThemeDialog) {
+        AlertDialog(
+            onDismissRequest = { showThemeDialog = false },
+            title = { Text("ظاهر برنامه") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        "system" to "پیروی از تنظیمات دستگاه",
+                        "light" to "روشن",
+                        "dark" to "تاریک"
+                    ).forEach { (value, label) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onThemeModeChange(value) },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = themeMode == value,
+                                onClick = { onThemeModeChange(value) }
+                            )
+                            Text(label)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showThemeDialog = false }) {
+                    Text("بستن")
+                }
+            }
+        )
     }
 
     if (showWorkDialog && !isSelectedFriday) {
