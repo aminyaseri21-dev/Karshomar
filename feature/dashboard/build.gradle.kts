@@ -30,6 +30,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui-tooling-preview")
 
+    implementation("com.github.mfathi91:persian-date-time:4.2.1")
+
     implementation(project(":core:common"))
     implementation(project(":core:domain"))
 }
