@@ -23,11 +23,6 @@ import java.time.LocalDate
 import java.text.NumberFormat
 import java.util.Locale
 
-private val Blue = Color(0xFF123F80)
-private val Green = Color(0xFF239B69)
-private val Red = Color(0xFFD94B4B)
-private val HolidayOrange = Color(0xFFFFA726)
-private val LightBackground = Color(0xFFF4F6FA)
 
 private val monthNames = listOf(
     "فروردین", "اردیبهشت", "خرداد", "تیر",
@@ -49,6 +44,17 @@ fun DashboardScreen(
     themeMode: String = "system",
     onThemeModeChange: (String) -> Unit = {}
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDarkTheme = colorScheme.background.red < 0.2f
+    val screenBackground = colorScheme.background
+    val cardBackground = colorScheme.surface
+    val primaryText = colorScheme.onSurface
+    val secondaryText = colorScheme.onSurfaceVariant
+    val brandBlue = Color(0xFF123F80)
+    val green = if (isDarkTheme) Color(0xFF70D5A6) else Color(0xFF239B69)
+    val red = if (isDarkTheme) Color(0xFFFF8A80) else Color(0xFFD94B4B)
+    val holidayOrange = if (isDarkTheme) Color(0xFFFFC66D) else Color(0xFFFFA726)
+
     val today = remember { LocalDate.now() }
 
     var selectedDate by remember { mutableStateOf(today) }
@@ -112,14 +118,14 @@ fun DashboardScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(LightBackground)
+            .background(screenBackground)
     ) {
         // هدر اصلی
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(
-                    Blue,
+                    brandBlue,
                     RoundedCornerShape(
                         bottomStart = 28.dp,
                         bottomEnd = 28.dp
@@ -240,7 +246,7 @@ fun DashboardScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.White
+                    containerColor = cardBackground
                 ),
                 shape = RoundedCornerShape(18.dp)
             ) {
@@ -283,7 +289,7 @@ fun DashboardScreen(
                             Text(
                                 text = day,
                                 modifier = Modifier.weight(1f),
-                                color = if (index == 6) Red else Color.DarkGray,
+                                color = if (index == 6) red else secondaryText,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center
                             )
@@ -321,17 +327,17 @@ fun DashboardScreen(
                                 val isSelected = date == selectedDate
 
                                 val dayColor = when {
-                                    isSelected -> Blue
-                                    isFriday -> Color(0xFFFFE5E5)
+                                    isSelected -> brandBlue
+                                    isFriday -> if (isDarkTheme) Color(0xFF492B32) else Color(0xFFFFE5E5)
                                     record?.status == AttendanceStatus.HOLIDAY ->
-                                        Color(0xFFFFE5C2)
+                                        if (isDarkTheme) Color(0xFF493A25) else Color(0xFFFFE5C2)
                                     record?.status == AttendanceStatus.WORKED ->
-                                        Color(0xFFDDF4E8)
+                                        if (isDarkTheme) Color(0xFF1F4538) else Color(0xFFDDF4E8)
                                     record?.status == AttendanceStatus.ABSENT ->
-                                        Color(0xFFFFE1E1)
+                                        if (isDarkTheme) Color(0xFF492B32) else Color(0xFFFFE1E1)
                                     record?.status == AttendanceStatus.LEAVE ->
-                                        Color(0xFFFFEFD7)
-                                    else -> Color(0xFFF1F3F7)
+                                        if (isDarkTheme) Color(0xFF493A25) else Color(0xFFFFEFD7)
+                                    else -> colorScheme.surfaceVariant
                                 }
 
                                 Box(
@@ -348,8 +354,8 @@ fun DashboardScreen(
                                         numberFormat.format(day),
                                         color = when {
                                             isSelected -> Color.White
-                                            isFriday -> Red
-                                            else -> Color(0xFF263238)
+                                            isFriday -> red
+                                            else -> if (isDarkTheme) colorScheme.onSurface else Color(0xFF263238)
                                         },
                                         fontWeight = if (isSelected) {
                                             FontWeight.Bold
@@ -371,7 +377,7 @@ fun DashboardScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color.White
+                    containerColor = cardBackground
                 )
             ) {
                 Column(
@@ -392,14 +398,14 @@ fun DashboardScreen(
                     if (isSelectedFriday) {
                         Text(
                             "جمعه - روز تعطیل هفتگی",
-                            color = Red,
+                            color = red,
                             fontWeight = FontWeight.Bold
                         )
 
                         if (selectedRecord != null) {
                             Text(
                                 "سابقه قبلی این روز محفوظ است و در محاسبه حقوق لحاظ نمی‌شود.",
-                                color = Color.DarkGray,
+                                color = secondaryText,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -421,9 +427,9 @@ fun DashboardScreen(
                                         "وضعیت فعلی: تعطیل رسمی"
                                 },
                                 color = when (selectedRecord.status) {
-                                    AttendanceStatus.ABSENT -> Red
-                                    AttendanceStatus.HOLIDAY -> HolidayOrange
-                                    else -> Blue
+                                    AttendanceStatus.ABSENT -> red
+                                    AttendanceStatus.HOLIDAY -> holidayOrange
+                                    else -> brandBlue
                                 },
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -446,7 +452,7 @@ fun DashboardScreen(
                                     vertical = 8.dp
                                 ),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Green
+                                    containerColor = green
                                 )
                             ) {
                                 Text("روز کامل")
@@ -494,7 +500,7 @@ fun DashboardScreen(
                                     vertical = 6.dp
                                 ),
                                 colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = Red
+                                    contentColor = red
                                 )
                             ) {
                                 Text("غیبت")
@@ -529,7 +535,7 @@ fun DashboardScreen(
                                     vertical = 6.dp
                                 ),
                                 colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = HolidayOrange
+                                    contentColor = holidayOrange
                                 )
                             ) {
                                 Text("تعطیل")
@@ -548,7 +554,7 @@ fun DashboardScreen(
                             ) {
                                 Text(
                                     "حذف وضعیت ثبت‌شده",
-                                    color = Red
+                                    color = red
                                 )
                             }
                         }
@@ -561,7 +567,7 @@ fun DashboardScreen(
             Text(
                 "مجموع کارکرد ماه: ${formatDuration(totalMinutes)}",
                 fontWeight = FontWeight.Bold,
-                color = Blue,
+                color = colorScheme.primary,
                 style = MaterialTheme.typography.bodyMedium
             )
         }
