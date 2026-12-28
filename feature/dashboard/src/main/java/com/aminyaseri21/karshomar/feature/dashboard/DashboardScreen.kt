@@ -86,8 +86,7 @@ fun DashboardScreen(
 
     val monthRecords = records.filter {
         JalaliDateUtils.getYear(it.date) == currentYear &&
-            JalaliDateUtils.getMonth(it.date) == currentMonth &&
-            it.date.dayOfWeek.value != 5
+            JalaliDateUtils.getMonth(it.date) == currentMonth
     }
 
     val workedDays = monthRecords.count {
@@ -315,9 +314,11 @@ fun DashboardScreen(
                                         .aspectRatio(1f)
                                 )
                             } else {
-                                val date = selectedMonth
-                                    .withDayOfMonth(day)
-                                    .toGregorian()
+                                val date = com.github.mfathi91.time.PersianDate.of(
+                                    currentYear,
+                                    currentMonth,
+                                    day
+                                ).toGregorian()
 
                                 val record = records.firstOrNull {
                                     it.date == date
