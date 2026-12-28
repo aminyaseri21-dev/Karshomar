@@ -1,6 +1,8 @@
 
 package com.aminyaseri21.karshomar.core.domain
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.DayOfWeek
 import java.time.LocalDate
 
@@ -43,8 +45,16 @@ object SalaryCalculator {
         overtimeMultiplier: Double = 1.0
     ): SalaryBreakdown {
 
-        require(dailyWage >= 0)
-        require(overtimeMultiplier >= 0.0)
+        require(dailyWage >= 0) {
+            "Daily wage cannot be negative"
+        }
+
+        require(
+            overtimeMultiplier.isFinite() &&
+                overtimeMultiplier >= 0.0
+        ) {
+            "Invalid overtime multiplier"
+        }
 
         if (
             record.date.dayOfWeek == DayOfWeek.FRIDAY ||
@@ -53,26 +63,34 @@ object SalaryCalculator {
             return SalaryBreakdown(0, 0, 0, 0)
         }
 
-        val regularMinutes =
-            minOf(
-                record.workedMinutes,
-                NORMAL_DAILY_MINUTES.toInt()
-            )
+        val regularMinutes = minOf(
+            record.workedMinutes,
+            NORMAL_DAILY_MINUTES.toInt()
+        )
 
-        val overtimeMinutes =
-            maxOf(
-                0,
-                record.workedMinutes - NORMAL_DAILY_MINUTES.toInt()
-            )
+        val overtimeMinutes = maxOf(
+            0,
+            record.workedMinutes - NORMAL_DAILY_MINUTES.toInt()
+        )
 
-        val minuteRate =
-            dailyWage.toDouble() / NORMAL_DAILY_MINUTES
+        val wage = BigDecimal.valueOf(dailyWage)
+        val normalMinutes = BigDecimal.valueOf(NORMAL_DAILY_MINUTES)
 
-        val regularPay =
-            (regularMinutes * minuteRate).toLong()
+        val regularPay = if (
+            regularMinutes == NORMAL_DAILY_MINUTES.toInt()
+        ) {
+            dailyWage
+        } else {
+            wage.multiply(BigDecimal.valueOf(regularMinutes.toLong()))
+                .divide(normalMinutes, 0, RoundingMode.DOWN)
+                .toLong()
+        }
 
-        val overtimePay =
-            (overtimeMinutes * minuteRate * overtimeMultiplier).toLong()
+        val overtimePay = wage
+            .multiply(BigDecimal.valueOf(overtimeMinutes.toLong()))
+            .multiply(BigDecimal.valueOf(overtimeMultiplier))
+            .divide(normalMinutes, 0, RoundingMode.DOWN)
+            .toLong()
 
         return SalaryBreakdown(
             regularMinutes = regularMinutes,
