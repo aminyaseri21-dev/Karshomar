@@ -72,7 +72,10 @@ class MainActivity : ComponentActivity() {
                 "salary" -> {
                     MonthlySalaryScreen(
                         records = records,
-                        settings = settings
+                        settings = settings,
+                        onBack = {
+                            currentPage = "dashboard"
+                        }
                     )
                 }
 
