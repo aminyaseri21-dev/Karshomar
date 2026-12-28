@@ -27,9 +27,8 @@ import com.aminyaseri21.karshomar.core.domain.SalaryCalculator
 import com.aminyaseri21.karshomar.core.domain.SalarySettings
 import com.github.mfathi91.time.PersianDate
 import java.text.NumberFormat
-import java.time.DayOfWeek
-import java.time.LocalDate
 import java.util.Locale
+import java.time.LocalDate
 
 private enum class ReportType {
     DAILY,
@@ -127,10 +126,10 @@ fun ReportsScreen(
         }
     }
 
+    // تمام رکوردهای بازه، از جمله جمعه‌ها، برای گزارش حفظ می‌شوند.
     val periodRecords = records.filter { record ->
         !record.date.isBefore(periodStart) &&
-            record.date.isBefore(periodEnd) &&
-            record.date.dayOfWeek != DayOfWeek.FRIDAY
+            record.date.isBefore(periodEnd)
     }
 
     val workedDays = periodRecords.count {
@@ -149,6 +148,7 @@ fun ReportsScreen(
         it.status == AttendanceStatus.HOLIDAY
     }
 
+    // محاسبه‌گر خودش حقوق و اضافه‌کاری جمعه را صفر می‌کند.
     val salary = SalaryCalculator.calculateMonth(
         records = periodRecords,
         dailyWage = settings.dailyWage,
@@ -278,9 +278,7 @@ fun ReportsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 OutlinedButton(
-                    onClick = {
-                        changePeriod(-1)
-                    }
+                    onClick = { changePeriod(-1) }
                 ) {
                     Text("قبلی")
                 }
@@ -291,9 +289,7 @@ fun ReportsScreen(
                 )
 
                 OutlinedButton(
-                    onClick = {
-                        changePeriod(1)
-                    }
+                    onClick = { changePeriod(1) }
                 ) {
                     Text("بعدی")
                 }
