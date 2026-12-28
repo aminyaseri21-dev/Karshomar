@@ -24,9 +24,24 @@ import androidx.compose.ui.unit.dp
 import com.aminyaseri21.karshomar.core.domain.AttendanceRecord
 import com.aminyaseri21.karshomar.core.domain.SalaryCalculator
 import com.aminyaseri21.karshomar.core.domain.SalarySettings
+import com.github.mfathi91.time.PersianDate
 import java.text.NumberFormat
-import java.time.YearMonth
 import java.util.Locale
+
+private val persianMonthNames = listOf(
+    "فروردین",
+    "اردیبهشت",
+    "خرداد",
+    "تیر",
+    "مرداد",
+    "شهریور",
+    "مهر",
+    "آبان",
+    "آذر",
+    "دی",
+    "بهمن",
+    "اسفند"
+)
 
 @Composable
 fun MonthlySalaryScreen(
@@ -34,12 +49,28 @@ fun MonthlySalaryScreen(
     settings: SalarySettings,
     onBack: () -> Unit = {}
 ) {
-    var selectedMonth by remember {
-        mutableStateOf(YearMonth.now())
+    val today = remember {
+        PersianDate.now()
     }
 
-    val monthlyRecords = records.filter {
-        YearMonth.from(it.date) == selectedMonth
+    var selectedMonth by remember {
+        mutableStateOf(
+            PersianDate.of(
+                today.year,
+                today.monthValue,
+                1
+            )
+        )
+    }
+
+    val nextMonth = selectedMonth.plusMonths(1)
+
+    val startDate = selectedMonth.toGregorian()
+    val endDate = nextMonth.toGregorian()
+
+    val monthlyRecords = records.filter { record ->
+        !record.date.isBefore(startDate) &&
+            record.date.isBefore(endDate)
     }
 
     val result = SalaryCalculator.calculateMonth(
@@ -48,9 +79,11 @@ fun MonthlySalaryScreen(
         overtimeMultiplier = 1.0
     )
 
-    val formatter = NumberFormat.getNumberInstance(
-        Locale("fa", "IR")
-    )
+    val formatter = remember {
+        NumberFormat.getNumberInstance(
+            Locale("fa", "IR")
+        )
+    }
 
     fun money(value: Long): String {
         return formatter.format(value) + " تومان"
@@ -70,11 +103,14 @@ fun MonthlySalaryScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            OutlinedButton(onClick = onBack) {
+            OutlinedButton(
+                onClick = onBack
+            ) {
                 Text("بازگشت")
             }
 
@@ -95,7 +131,8 @@ fun MonthlySalaryScreen(
             ) {
                 OutlinedButton(
                     onClick = {
-                        selectedMonth = selectedMonth.minusMonths(1)
+                        selectedMonth =
+                            selectedMonth.plusMonths(-1)
                     }
                 ) {
                     Text("ماه قبل")
@@ -103,21 +140,24 @@ fun MonthlySalaryScreen(
 
                 Column {
                     Text(
-                        text = formatter.format(
-                            selectedMonth.monthValue
-                        ),
+                        text = persianMonthNames[
+                            selectedMonth.monthValue - 1
+                        ],
                         style = MaterialTheme.typography.titleLarge
                     )
 
                     Text(
-                        text = formatter.format(selectedMonth.year),
+                        text = formatter.format(
+                            selectedMonth.year
+                        ),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
 
                 OutlinedButton(
                     onClick = {
-                        selectedMonth = selectedMonth.plusMonths(1)
+                        selectedMonth =
+                            selectedMonth.plusMonths(1)
                     }
                 ) {
                     Text("ماه بعد")
@@ -128,7 +168,8 @@ fun MonthlySalaryScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
+                containerColor =
+                    MaterialTheme.colorScheme.primaryContainer
             )
         ) {
             Column(
@@ -139,7 +180,9 @@ fun MonthlySalaryScreen(
                     style = MaterialTheme.typography.titleMedium
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(
+                    modifier = Modifier.height(12.dp)
+                )
 
                 Text(
                     text = money(result.totalPay),
@@ -205,12 +248,29 @@ fun MonthlySalaryScreen(
                     style = MaterialTheme.typography.titleMedium
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(
+                    modifier = Modifier.height(8.dp)
+                )
 
-                Text("دستمزد روزانه: ${money(settings.dailyWage)}")
-                Text("دستمزد ساعتی: ${money(settings.hourlyWage)}")
-                Text("نرخ اضافه‌کاری: برابر ساعت عادی")
+                Text(
+                    text = "دستمزد روزانه: ${money(settings.dailyWage)}"
+                )
+
+                Text(
+                    text = "دستمزد ساعتی: ${money(settings.hourlyWage)}"
+                )
+
+                Text(
+                    text = "نرخ اضافه‌کاری: برابر ساعت عادی"
+                )
             }
+        }
+
+        if (monthlyRecords.isEmpty()) {
+            Text(
+                text = "برای این ماه هنوز سابقه کاری ثبت نشده است.",
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }
