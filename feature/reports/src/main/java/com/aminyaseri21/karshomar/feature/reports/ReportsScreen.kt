@@ -26,9 +26,9 @@ import com.aminyaseri21.karshomar.core.domain.AttendanceStatus
 import com.aminyaseri21.karshomar.core.domain.SalaryCalculator
 import com.aminyaseri21.karshomar.core.domain.SalarySettings
 import com.github.mfathi91.time.PersianDate
+import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.text.NumberFormat
 import java.util.Locale
 
 private enum class ReportType {
@@ -152,7 +152,7 @@ fun ReportsScreen(
     val salary = SalaryCalculator.calculateMonth(
         records = periodRecords,
         dailyWage = settings.dailyWage,
-        overtimeMultiplier = 1.0
+        overtimeMultiplier = settings.overtimeMultiplier
     )
 
     val formatter = remember {
@@ -173,23 +173,27 @@ fun ReportsScreen(
 
     fun changePeriod(direction: Int) {
         selectedDate = when (selectedType) {
-            ReportType.DAILY ->
+            ReportType.DAILY -> {
                 selectedDate.plusDays(direction.toLong())
+            }
 
-            ReportType.WEEKLY ->
+            ReportType.WEEKLY -> {
                 selectedDate.plusWeeks(direction.toLong())
+            }
 
-            ReportType.MONTHLY ->
+            ReportType.MONTHLY -> {
                 PersianDate.fromGregorian(selectedDate)
-                    .plusMonths(direction.toLong())
+                    .plusMonths(direction)
                     .toGregorian()
+            }
 
-            ReportType.YEARLY ->
+            ReportType.YEARLY -> {
                 PersianDate.of(
                     persianDate.year + direction,
                     1,
                     1
                 ).toGregorian()
+            }
         }
     }
 
@@ -281,12 +285,10 @@ fun ReportsScreen(
                     Text("قبلی")
                 }
 
-                Column {
-                    Text(
-                        text = periodTitle,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                }
+                Text(
+                    text = periodTitle,
+                    style = MaterialTheme.typography.titleMedium
+                )
 
                 OutlinedButton(
                     onClick = {
