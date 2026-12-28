@@ -121,6 +121,10 @@ class MainActivity : ComponentActivity() {
 
                         onReportsClick = {
                             currentPage = "reports"
+                        },
+
+                        onSalaryClick = {
+                            currentPage = "salary"
                         }
                     )
                 }
