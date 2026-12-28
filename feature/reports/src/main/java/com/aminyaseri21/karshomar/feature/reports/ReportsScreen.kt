@@ -181,7 +181,7 @@ fun ReportsScreen(
 
             ReportType.MONTHLY -> {
                 PersianDate.fromGregorian(selectedDate)
-                    .plusMonths(direction)
+                    .plusMonths(direction.toLong())
                     .toGregorian()
             }
 
