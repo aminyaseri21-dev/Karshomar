@@ -3,6 +3,7 @@ package com.aminyaseri21.karshomar.feature.dashboard
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aminyaseri21.karshomar.core.domain.SalarySettings
+import java.text.NumberFormat
+import java.util.Locale
 
 @Composable
 fun SalarySettingsScreen(
@@ -37,7 +41,21 @@ fun SalarySettingsScreen(
         dailyWageText = settings.dailyWage.toString()
     }
 
-    val dailyWage = dailyWageText.toLongOrNull() ?: 0L
+    val normalizedText = dailyWageText
+        .map { char ->
+            when (char) {
+                in '۰'..'۹' -> char - '۰' + '0'.code
+                in '٠'..'٩' -> char - '٠' + '0'.code
+                else -> char.code
+            }.toChar()
+        }
+        .joinToString("")
+
+    val dailyWage = normalizedText.toLongOrNull() ?: 0L
+
+    val formatter = remember {
+        NumberFormat.getNumberInstance(Locale("fa", "IR"))
+    }
 
     Column(
         modifier = Modifier
@@ -45,10 +63,21 @@ fun SalarySettingsScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = "تنظیمات حقوق",
-            style = MaterialTheme.typography.headlineSmall
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            OutlinedButton(
+                onClick = onBack
+            ) {
+                Text("بازگشت")
+            }
+
+            Text(
+                text = "تنظیمات حقوق",
+                style = MaterialTheme.typography.headlineSmall
+            )
+        }
 
         Text(
             text = "مبلغ دستمزد یک روز کاری ۸ ساعته را وارد کن.",
@@ -63,7 +92,9 @@ fun SalarySettingsScreen(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("دستمزد روزانه (تومان)") },
+            label = {
+                Text("دستمزد روزانه (تومان)")
+            },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number
             ),
@@ -73,7 +104,9 @@ fun SalarySettingsScreen(
         Spacer(modifier = Modifier.height(4.dp))
 
         Text(
-            text = "دستمزد هر ساعت: ${dailyWage / 8} تومان",
+            text = "دستمزد هر ساعت: ${
+                formatter.format(dailyWage / 8)
+            } تومان",
             style = MaterialTheme.typography.bodyLarge
         )
 
