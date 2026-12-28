@@ -20,6 +20,7 @@ import com.aminyaseri21.karshomar.feature.attendance.SalarySettingsViewModelFact
 import com.aminyaseri21.karshomar.feature.dashboard.DashboardScreen
 import com.aminyaseri21.karshomar.feature.dashboard.MonthlySalaryScreen
 import com.aminyaseri21.karshomar.feature.dashboard.SalarySettingsScreen
+import com.aminyaseri21.karshomar.feature.reports.ReportsScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -57,11 +58,14 @@ class MainActivity : ComponentActivity() {
             }
 
             when (currentPage) {
+
                 "settings" -> {
                     SalarySettingsScreen(
                         settings = settings,
                         onSave = { newSettings ->
-                            salarySettingsViewModel.saveSettings(newSettings)
+                            salarySettingsViewModel.saveSettings(
+                                newSettings
+                            )
                         },
                         onBack = {
                             currentPage = "dashboard"
@@ -79,23 +83,44 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
+                "reports" -> {
+                    ReportsScreen(
+                        records = records,
+                        settings = settings,
+                        onBack = {
+                            currentPage = "dashboard"
+                        }
+                    )
+                }
+
                 else -> {
                     DashboardScreen(
                         records = records,
+
                         onSaveWorkDay = { date, minutes ->
-                            attendanceViewModel.saveWorkDay(date, minutes)
+                            attendanceViewModel.saveWorkDay(
+                                date,
+                                minutes
+                            )
                         },
+
                         onSaveStatus = { date, status ->
-                            attendanceViewModel.saveStatus(date, status)
+                            attendanceViewModel.saveStatus(
+                                date,
+                                status
+                            )
                         },
+
                         onDeleteRecord = { date ->
                             attendanceViewModel.deleteRecord(date)
                         },
+
                         onSettingsClick = {
                             currentPage = "settings"
                         },
+
                         onReportsClick = {
-                            currentPage = "salary"
+                            currentPage = "reports"
                         }
                     )
                 }
