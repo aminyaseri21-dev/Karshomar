@@ -43,10 +43,10 @@ fun SalarySettingsScreen(
     val normalizedText = dailyWageText
         .map { char ->
             when (char) {
-                in '۰'..'۹' -> char - '۰' + '0'.code
-                in '٠'..'٩' -> char - '٠' + '0'.code
-                else -> char.code
-            }.toChar()
+                in '۰'..'۹' -> ('0'.code + (char - '۰')).toChar()
+                in '٠'..'٩' -> ('0'.code + (char - '٠')).toChar()
+                else -> char
+            }
         }
         .joinToString("")
 
@@ -84,16 +84,14 @@ fun SalarySettingsScreen(
         OutlinedTextField(
             value = dailyWageText,
             onValueChange = { value ->
-                val normalized = value.map { char ->
-                    when (char) {
-                        in '۰'..'۹' -> char - '۰' + '0'.code
-                        in '٠'..'٩' -> char - '٠' + '0'.code
-                        else -> char
+                if (
+                    value.all {
+                        it.isDigit() ||
+                            it in '۰'..'۹' ||
+                            it in '٠'..'٩'
                     }
-                }
-
-                if (normalized.all { it.isDigit() }) {
-                    dailyWageText = normalized
+                ) {
+                    dailyWageText = value
                 }
             },
             modifier = Modifier.fillMaxWidth(),
