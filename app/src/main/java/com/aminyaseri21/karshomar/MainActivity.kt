@@ -1,3 +1,4 @@
+
 package com.aminyaseri21.karshomar
 
 import android.os.Bundle
@@ -29,82 +30,124 @@ import com.aminyaseri21.karshomar.feature.dashboard.SalarySettingsScreen
 import com.aminyaseri21.karshomar.feature.settings.SettingsScreen
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val database = DatabaseProvider.getDatabase(this)
-        val attendanceFactory = AttendanceViewModelFactory(AttendanceRepository(database.attendanceDao()))
-        val salaryFactory = SalarySettingsViewModelFactory(SalarySettingsRepository(database.salarySettingsDao()))
-        val advanceFactory = AdvanceViewModelFactory(AdvanceRepository(database.advanceDao()))
-        val preferences = getSharedPreferences("karshomar_preferences", MODE_PRIVATE)
+
+        val attendanceFactory = AttendanceViewModelFactory(
+            AttendanceRepository(database.attendanceDao())
+        )
+
+        val salaryFactory = SalarySettingsViewModelFactory(
+            SalarySettingsRepository(database.salarySettingsDao())
+        )
+
+        val advanceFactory = AdvanceViewModelFactory(
+            AdvanceRepository(database.advanceDao())
+        )
+
+        val preferences = getSharedPreferences(
+            "karshomar_preferences",
+            MODE_PRIVATE
+        )
+
         val appVersion = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
         }.getOrDefault("1.0.0")
 
         setContent {
-            var themeMode by remember { mutableStateOf(preferences.getString("theme_mode", "system") ?: "system") }
+            var themeMode by remember {
+                mutableStateOf(
+                    preferences.getString("theme_mode", "system") ?: "system"
+                )
+            }
+
             val dark = when (themeMode) {
                 "dark" -> true
                 "light" -> false
                 else -> isSystemInDarkTheme()
             }
+
             KarshomarTheme(darkTheme = dark) {
-                androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    val attendanceVm: AttendanceViewModel = viewModel(factory = attendanceFactory)
-                    val salaryVm: SalarySettingsViewModel = viewModel(factory = salaryFactory)
-                    val advanceVm: AdvanceViewModel = viewModel(factory = advanceFactory)
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Rtl
+                ) {
+                    val attendanceVm: AttendanceViewModel =
+                        viewModel(factory = attendanceFactory)
+
+                    val salaryVm: SalarySettingsViewModel =
+                        viewModel(factory = salaryFactory)
+
+                    val advanceVm: AdvanceViewModel =
+                        viewModel(factory = advanceFactory)
 
                     val records by attendanceVm.records.collectAsState()
                     val settings by salaryVm.settings.collectAsState()
                     val advances by advanceVm.advances.collectAsState()
+
                     var page by remember { mutableStateOf("home") }
 
                     when (page) {
+
                         "settings" -> SettingsScreen(
                             themeMode = themeMode,
                             onThemeModeChange = {
                                 themeMode = it
-                                preferences.edit().putString("theme_mode", it).apply()
+                                preferences.edit()
+                                    .putString("theme_mode", it)
+                                    .apply()
                             },
-                            onSalarySettingsClick = { page = "salarySettings" },
-                            onBack = { page = "home" },
+                            onSalarySettingsClick = {
+                                page = "salarySettings"
+                            },
+                            onBack = {
+                                page = "home"
+                            },
                             appVersion = appVersion
                         )
+
                         "salarySettings" -> SalarySettingsScreen(
                             settings = settings,
                             onSave = salaryVm::saveSettings,
-                            onBack = { page = "settings" }
+                            onBack = {
+                                page = "settings"
+                            }
                         )
-                        "salary" -> FinanceScreen(
+
+                        "salary", "summary" -> FinanceScreen(
                             records = records,
-                            advances = advances,
                             settings = settings,
-                            summaryMode = false,
-                            onSaveAdvance = advanceVm::save,
-                            onDeleteAdvance = advanceVm::delete,
-                            onBack = { page = "home" }
-                        )
-                        "summary" -> FinanceScreen(
-                            records = records,
                             advances = advances,
-                            settings = settings,
-                            summaryMode = true,
-                            onSaveAdvance = advanceVm::save,
-                            onDeleteAdvance = advanceVm::delete,
-                            onBack = { page = "home" }
+                            onAddAdvance = advanceVm::addAdvance,
+                            onUpdateAdvance = advanceVm::updateAdvance,
+                            onDeleteAdvance = advanceVm::deleteAdvance,
+                            onBack = {
+                                page = "home"
+                            }
                         )
+
                         else -> DashboardScreen(
                             records = records,
                             onSaveWorkDay = attendanceVm::saveWorkDay,
                             onSaveStatus = attendanceVm::saveStatus,
                             onDeleteRecord = attendanceVm::deleteRecord,
-                            onSettingsClick = { page = "settings" },
-                            onSalaryClick = { page = "salary" },
-                            onSummaryClick = { page = "summary" },
+                            onSettingsClick = {
+                                page = "settings"
+                            },
+                            onSalaryClick = {
+                                page = "salary"
+                            },
+                            onSummaryClick = {
+                                page = "summary"
+                            },
                             themeMode = themeMode,
                             onThemeModeChange = {
                                 themeMode = it
-                                preferences.edit().putString("theme_mode", it).apply()
+                                preferences.edit()
+                                    .putString("theme_mode", it)
+                                    .apply()
                             }
                         )
                     }
