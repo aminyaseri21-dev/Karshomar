@@ -142,6 +142,7 @@ class MainActivity : ComponentActivity() {
                             onSummaryClick = {
                                 page = "summary"
                             },
+                            onAddAdvance = advanceVm::addAdvance,
                             themeMode = themeMode,
                             onThemeModeChange = {
                                 themeMode = it
