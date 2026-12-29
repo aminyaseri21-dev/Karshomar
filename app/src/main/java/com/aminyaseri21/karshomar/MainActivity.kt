@@ -4,7 +4,6 @@ package com.aminyaseri21.karshomar
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,15 +59,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             var themeMode by remember {
                 mutableStateOf(
-                    preferences.getString("theme_mode", "system") ?: "system"
+                    preferences.getString("theme_mode", "light")?.takeIf { it == "light" || it == "dark" } ?: "light"
                 )
             }
 
-            val dark = when (themeMode) {
-                "dark" -> true
-                "light" -> false
-                else -> isSystemInDarkTheme()
-            }
+            val dark = themeMode == "dark"
 
             KarshomarAppTheme(darkTheme = dark) {
                 androidx.compose.runtime.CompositionLocalProvider(
@@ -91,13 +86,6 @@ class MainActivity : ComponentActivity() {
 
                     when (page) {
                         "settings" -> SettingsScreen(
-                            themeMode = themeMode,
-                            onThemeModeChange = {
-                                themeMode = it
-                                preferences.edit()
-                                    .putString("theme_mode", it)
-                                    .apply()
-                            },
                             onSalarySettingsClick = {
                                 page = "salarySettings"
                             },
@@ -115,7 +103,7 @@ class MainActivity : ComponentActivity() {
                             }
                         )
 
-                        "salary", "summary" -> FinanceScreen(
+                        "salary" -> FinanceScreen(
                             records = records,
                             settings = settings,
                             advances = advances,
@@ -124,8 +112,7 @@ class MainActivity : ComponentActivity() {
                             onDeleteAdvance = advanceVm::deleteAdvance,
                             onBack = {
                                 page = "home"
-                            },
-                            showSummaryInitially = page == "summary"
+                            }
                         )
 
                         else -> DashboardScreen(
@@ -138,9 +125,6 @@ class MainActivity : ComponentActivity() {
                             },
                             onSalaryClick = {
                                 page = "salary"
-                            },
-                            onSummaryClick = {
-                                page = "summary"
                             },
                             onAddAdvance = advanceVm::addAdvance,
                             themeMode = themeMode,
