@@ -1,68 +1,143 @@
-package com.aminyaseri21.karshomar.core.designsystem
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+package com.aminyaseri21.karshomar
 
-private val KarshomarLightColors = lightColorScheme(
-    primary = Color(0xFF2457A6),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE7EFFB),
-    onPrimaryContainer = Color(0xFF17345F),
-    secondary = Color(0xFF25866A),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDDF3EA),
-    onSecondaryContainer = Color(0xFF14543F),
-    tertiary = Color(0xFF8062B4),
-    onTertiary = Color.White,
-    error = Color(0xFFBA3F4B),
-    onError = Color.White,
-    errorContainer = Color(0xFFFCE8EA),
-    onErrorContainer = Color(0xFF7C2630),
-    background = Color(0xFFF4F6FA),
-    onBackground = Color(0xFF1B2638),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF1B2638),
-    surfaceVariant = Color(0xFFEBEFF5),
-    onSurfaceVariant = Color(0xFF5F6D80),
-    outline = Color(0xFFD4DCE7),
-    outlineVariant = Color(0xFFE3E8EF)
-)
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.aminyaseri21.karshomar.core.data.AdvanceRepository
+import com.aminyaseri21.karshomar.core.data.AttendanceRepository
+import com.aminyaseri21.karshomar.core.data.SalarySettingsRepository
+import com.aminyaseri21.karshomar.core.database.DatabaseProvider
+import com.aminyaseri21.karshomar.core.designsystem.KarshomarAppTheme
+import com.aminyaseri21.karshomar.feature.attendance.AdvanceViewModel
+import com.aminyaseri21.karshomar.feature.attendance.AdvanceViewModelFactory
+import com.aminyaseri21.karshomar.feature.attendance.AttendanceViewModel
+import com.aminyaseri21.karshomar.feature.attendance.AttendanceViewModelFactory
+import com.aminyaseri21.karshomar.feature.attendance.SalarySettingsViewModel
+import com.aminyaseri21.karshomar.feature.attendance.SalarySettingsViewModelFactory
+import com.aminyaseri21.karshomar.feature.dashboard.DashboardScreen
+import com.aminyaseri21.karshomar.feature.dashboard.FinanceScreen
+import com.aminyaseri21.karshomar.feature.dashboard.SalarySettingsScreen
+import com.aminyaseri21.karshomar.feature.settings.SettingsScreen
 
-private val KarshomarDarkColors = darkColorScheme(
-    primary = Color(0xFF8DB8F4),
-    onPrimary = Color(0xFF102D52),
-    primaryContainer = Color(0xFF24466F),
-    onPrimaryContainer = Color(0xFFE0ECFC),
-    secondary = Color(0xFF75C9A8),
-    onSecondary = Color(0xFF103D2E),
-    secondaryContainer = Color(0xFF1D4B3B),
-    onSecondaryContainer = Color(0xFFC4EBDD),
-    tertiary = Color(0xFFC2A8EF),
-    onTertiary = Color(0xFF35234F),
-    error = Color(0xFFFF929B),
-    onError = Color(0xFF581B25),
-    errorContainer = Color(0xFF6B303A),
-    onErrorContainer = Color(0xFFFFDCE0),
-    background = Color(0xFF101722),
-    onBackground = Color(0xFFE8EDF5),
-    surface = Color(0xFF1A2635),
-    onSurface = Color(0xFFE8EDF5),
-    surfaceVariant = Color(0xFF263548),
-    onSurfaceVariant = Color(0xFFB9C5D4),
-    outline = Color(0xFF526176),
-    outlineVariant = Color(0xFF39485B)
-)
+class MainActivity : ComponentActivity() {
 
-@Composable
-fun KarshomarAppTheme(
-    darkTheme: Boolean,
-    content: @Composable () -> Unit
-) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) KarshomarDarkColors else KarshomarLightColors,
-        content = content
-    )
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val database = DatabaseProvider.getDatabase(this)
+
+        val attendanceFactory = AttendanceViewModelFactory(
+            AttendanceRepository(database.attendanceDao())
+        )
+
+        val salaryFactory = SalarySettingsViewModelFactory(
+            SalarySettingsRepository(database.salarySettingsDao())
+        )
+
+        val advanceFactory = AdvanceViewModelFactory(
+            AdvanceRepository(database.advanceDao())
+        )
+
+        val preferences = getSharedPreferences(
+            "karshomar_preferences",
+            MODE_PRIVATE
+        )
+
+        val appVersion = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0.0"
+        }.getOrDefault("1.0.0")
+
+        setContent {
+            var themeMode by remember {
+                mutableStateOf(
+                    preferences.getString("theme_mode", "light")?.takeIf { it == "light" || it == "dark" } ?: "light"
+                )
+            }
+
+            val dark = themeMode == "dark"
+
+            KarshomarAppTheme(darkTheme = dark) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalLayoutDirection provides LayoutDirection.Rtl
+                ) {
+                    val attendanceVm: AttendanceViewModel =
+                        viewModel(factory = attendanceFactory)
+
+                    val salaryVm: SalarySettingsViewModel =
+                        viewModel(factory = salaryFactory)
+
+                    val advanceVm: AdvanceViewModel =
+                        viewModel(factory = advanceFactory)
+
+                    val records by attendanceVm.records.collectAsState()
+                    val settings by salaryVm.settings.collectAsState()
+                    val advances by advanceVm.advances.collectAsState()
+
+                    var page by remember { mutableStateOf("home") }
+
+                    when (page) {
+                        "settings" -> SettingsScreen(
+                            onSalarySettingsClick = {
+                                page = "salarySettings"
+                            },
+                            onBack = {
+                                page = "home"
+                            },
+                            appVersion = appVersion
+                        )
+
+                        "salarySettings" -> SalarySettingsScreen(
+                            settings = settings,
+                            onSave = salaryVm::saveSettings,
+                            onBack = {
+                                page = "settings"
+                            }
+                        )
+
+                        "salary" -> FinanceScreen(
+                            records = records,
+                            settings = settings,
+                            advances = advances,
+                            onAddAdvance = advanceVm::addAdvance,
+                            onUpdateAdvance = advanceVm::updateAdvance,
+                            onDeleteAdvance = advanceVm::deleteAdvance,
+                            onBack = {
+                                page = "home"
+                            }
+                        )
+
+                        else -> DashboardScreen(
+                            records = records,
+                            onSaveWorkDay = attendanceVm::saveWorkDay,
+                            onSaveStatus = attendanceVm::saveStatus,
+                            onDeleteRecord = attendanceVm::deleteRecord,
+                            onSettingsClick = {
+                                page = "settings"
+                            },
+                            onSalaryClick = {
+                                page = "salary"
+                            },
+                            onAddAdvance = advanceVm::addAdvance,
+                            themeMode = themeMode,
+                            onThemeModeChange = {
+                                themeMode = it
+                                preferences.edit()
+                                    .putString("theme_mode", it)
+                                    .apply()
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
