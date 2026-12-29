@@ -1,6 +1,7 @@
 
 package com.aminyaseri21.karshomar.feature.dashboard
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,7 +16,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -35,6 +39,11 @@ private val monthNames = listOf(
 
 private val weekDays = listOf("ش", "ی", "د", "س", "چ", "پ", "ج")
 
+private val WorkGreen = Color(0xFF15966A)
+private val AbsentRed = Color(0xFFE34459)
+private val LeaveOrange = Color(0xFFE99A27)
+private val HolidayPurple = Color(0xFF8065E8)
+
 @Composable
 fun DashboardScreen(
     records: List<AttendanceRecord>,
@@ -46,19 +55,17 @@ fun DashboardScreen(
     onSalaryClick: () -> Unit = {},
     onSummaryClick: () -> Unit = {},
     themeMode: String = "system",
-    onThemeModeChange: (String) -> Unit = {}
+    onThemeModeChange: (String) -> Unit = {},
+    onAddAdvance: (Long, String, String) -> Unit = { _, _, _ -> }
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    val isDarkTheme = colorScheme.background.red < 0.2f
+    val colors = MaterialTheme.colorScheme
+    val isDark = colors.background.red < 0.2f
 
-    val brandBlue = colorScheme.primary
-    val screenBackground = colorScheme.background
-    val cardBackground = colorScheme.surface
-    val secondaryText = colorScheme.onSurfaceVariant
-
-    val green = if (isDarkTheme) Color(0xFF70D5A6) else Color(0xFF15966A)
-    val red = if (isDarkTheme) Color(0xFFFF8A80) else Color(0xFFD94343)
-    val orange = if (isDarkTheme) Color(0xFFFFC66D) else Color(0xFFE58A19)
+    val blue = colors.primary
+    val green = if (isDark) Color(0xFF70D5A6) else WorkGreen
+    val red = if (isDark) Color(0xFFFF8995) else AbsentRed
+    val orange = if (isDark) Color(0xFFFFC66D) else LeaveOrange
+    val purple = if (isDark) Color(0xFFB5A2FF) else HolidayPurple
 
     val today = remember { LocalDate.now() }
 
@@ -76,7 +83,15 @@ fun DashboardScreen(
 
     var showWorkDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
+    var showAdvanceDialog by remember { mutableStateOf(false) }
     var editingRecord by remember { mutableStateOf(false) }
+
+    var advanceAmount by remember { mutableStateOf("") }
+    var advanceNote by remember { mutableStateOf("") }
+    var advanceDate by remember {
+        mutableStateOf(JalaliDateUtils.format(today))
+    }
+    var advanceError by remember { mutableStateOf("") }
 
     val selectedRecord = records.firstOrNull {
         it.date == selectedDate
@@ -120,700 +135,806 @@ fun DashboardScreen(
             "${numberFormat.format(minutes % 60)} دقیقه"
     }
 
+    fun parseAdvanceDate(value: String): LocalDate? {
+        return try {
+            val parts = value.trim().split("/")
+            if (parts.size != 3) return null
+
+            PersianDate.of(
+                parts[0].toInt(),
+                parts[1].toInt(),
+                parts[2].toInt()
+            ).toGregorian()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(screenBackground)
-            .verticalScroll(rememberScrollState())
+            .background(colors.background)
     ) {
 
-        // هدر اصلی برنامه
+        // محتوای قابل اسکرول صفحه
         Column(
             modifier = Modifier
+                .weight(1f)
                 .fillMaxWidth()
-                .background(
-                    color = brandBlue,
-                    shape = RoundedCornerShape(
-                        bottomStart = 28.dp,
-                        bottomEnd = 28.dp
-                    )
-                )
-                .padding(
-                    horizontal = 18.dp,
-                    vertical = 15.dp
-                )
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "کارشمار",
-                        color = Color.White,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-
-                    Text(
-                        text = "مدیریت هوشمند کارکرد و حقوق",
-                        color = Color.White.copy(alpha = 0.78f),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    TextButton(
-                        onClick = { showThemeDialog = true }
-                    ) {
-                        Text(
-                            "ظاهر",
-                            color = Color.White,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-
-                    TextButton(
-                        onClick = onSettingsClick
-                    ) {
-                        Text(
-                            "تنظیمات",
-                            color = Color.White,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            Text(
-                text = "خلاصه عملکرد ماه",
-                color = Color.White.copy(alpha = 0.85f),
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Spacer(Modifier.height(3.dp))
-
-            Text(
-                text = "${monthNames[currentMonth - 1]} $currentYear",
-                color = Color.White,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SummaryCard(
-                    title = "روز کاری",
-                    value = numberFormat.format(workedDays),
-                    modifier = Modifier.weight(1f)
-                )
-
-                SummaryCard(
-                    title = "غیبت",
-                    value = numberFormat.format(absentDays),
-                    modifier = Modifier.weight(1f)
-                )
-
-                SummaryCard(
-                    title = "مرخصی",
-                    value = numberFormat.format(leaveDays),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        // بخش محتوای اصلی
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp)
+                .verticalScroll(rememberScrollState())
         ) {
 
-            Spacer(Modifier.height(12.dp))
-
-            // عنوان و دسترسی‌های مالی
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "تقویم کاری",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = colorScheme.onBackground
-                )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = onSummaryClick,
-                        contentPadding = PaddingValues(
-                            horizontal = 10.dp,
-                            vertical = 5.dp
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            "خلاصه کارکرد",
-                            style = MaterialTheme.typography.labelMedium
+            // هدر اصلی با لوگوی کارشمار
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        blue,
+                        RoundedCornerShape(
+                            bottomStart = 30.dp,
+                            bottomEnd = 30.dp
                         )
-                    }
-
-                    Button(
-                        onClick = onSalaryClick,
-                        contentPadding = PaddingValues(
-                            horizontal = 10.dp,
-                            vertical = 5.dp
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            "حقوق",
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(9.dp))
-
-            // کارت تقویم
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = cardBackground
-                ),
-                elevation = CardDefaults.cardElevation(
-                    defaultElevation = 2.dp
-                )
+                    )
             ) {
                 Column(
-                    modifier = Modifier.padding(12.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = 18.dp,
+                            vertical = 15.dp
+                        )
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            HeaderAction(
+                                icon = "⚙",
+                                onClick = onSettingsClick
+                            )
+
+                            Spacer(Modifier.width(8.dp))
+
+                            HeaderAction(
+                                icon = "☼",
+                                onClick = { showThemeDialog = true }
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.End
+                            ) {
+                                Text(
+                                    text = "کارشمار",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+
+                                Text(
+                                    text = "مدیریت روزهای کاری من",
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+
+                            Spacer(Modifier.width(10.dp))
+
+                            Image(
+                                painter = painterResource(
+                                    id = R.drawable.karshomar_logo
+                                ),
+                                contentDescription = "لوگوی کارشمار",
+                                modifier = Modifier
+                                    .size(58.dp)
+                                    .clip(RoundedCornerShape(15.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(20.dp))
 
                     // انتخاب ماه
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color.White.copy(alpha = 0.12f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        FilledTonalButton(
-                            onClick = {
-                                selectedMonth = selectedMonth.plusMonths(-1)
-                                selectedDate = selectedMonth.toGregorian()
-                            },
-                            contentPadding = PaddingValues(
-                                horizontal = 10.dp,
-                                vertical = 4.dp
-                            ),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text("ماه قبل")
-                        }
+                        Text(
+                            text = "‹",
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable {
+                                    selectedMonth = selectedMonth.plusMonths(1)
+                                    selectedDate = selectedMonth.toGregorian()
+                                }
+                                .padding(horizontal = 12.dp),
+                            color = Color.White,
+                            style = MaterialTheme.typography.headlineMedium
+                        )
 
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = monthNames[currentMonth - 1],
+                                text = "▦",
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleLarge
+                            )
+
+                            Spacer(Modifier.width(9.dp))
+
+                            Text(
+                                text = "${monthNames[currentMonth - 1]} $currentYear",
+                                color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium
                             )
-
-                            Text(
-                                text = numberFormat.format(currentYear),
-                                color = secondaryText,
-                                style = MaterialTheme.typography.bodySmall
-                            )
                         }
 
-                        FilledTonalButton(
-                            onClick = {
-                                selectedMonth = selectedMonth.plusMonths(1)
-                                selectedDate = selectedMonth.toGregorian()
-                            },
-                            contentPadding = PaddingValues(
-                                horizontal = 10.dp,
-                                vertical = 4.dp
-                            ),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text("ماه بعد")
-                        }
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    // روزهای هفته
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        weekDays.forEachIndexed { index, day ->
-                            Text(
-                                text = day,
-                                modifier = Modifier.weight(1f),
-                                color = if (index == 6) red else secondaryText,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(7.dp))
-
-                    val calendarCells =
-                        (0 until firstDayOffset).map { null } +
-                            (1..monthLength).map { it }
-
-                    val calendarRows =
-                        (firstDayOffset + monthLength + 6) / 7
-
-                    BoxWithConstraints(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        val cellWidth = maxWidth / 7
-
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(7),
+                        Text(
+                            text = "›",
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .height(cellWidth * calendarRows),
-                            userScrollEnabled = false
-                        ) {
-                            items(calendarCells) { day ->
-                                if (day == null) {
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(2.dp)
-                                            .aspectRatio(1f)
-                                    )
-                                } else {
-                                    val date = PersianDate
-                                        .of(currentYear, currentMonth, day)
-                                        .toGregorian()
-
-                                    val record = records.firstOrNull {
-                                        it.date == date
-                                    }
-
-                                    val isFriday = date.dayOfWeek.value == 5
-                                    val isSelected = date == selectedDate
-
-                                    val dayBackground = when {
-                                        isSelected -> brandBlue
-
-                                        isFriday -> if (isDarkTheme) {
-                                            Color(0xFF492B32)
-                                        } else {
-                                            Color(0xFFFFE5E5)
-                                        }
-
-                                        record?.status == AttendanceStatus.HOLIDAY ->
-                                            if (isDarkTheme) {
-                                                Color(0xFF493A25)
-                                            } else {
-                                                Color(0xFFFFE8C9)
-                                            }
-
-                                        record?.status == AttendanceStatus.WORKED ->
-                                            if (isDarkTheme) {
-                                                Color(0xFF1F4538)
-                                            } else {
-                                                Color(0xFFDDF4E8)
-                                            }
-
-                                        record?.status == AttendanceStatus.ABSENT ->
-                                            if (isDarkTheme) {
-                                                Color(0xFF492B32)
-                                            } else {
-                                                Color(0xFFFFE1E1)
-                                            }
-
-                                        record?.status == AttendanceStatus.LEAVE ->
-                                            if (isDarkTheme) {
-                                                Color(0xFF493A25)
-                                            } else {
-                                                Color(0xFFFFEFD7)
-                                            }
-
-                                        else -> colorScheme.surfaceVariant
-                                    }
-
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(2.dp)
-                                            .aspectRatio(1f)
-                                            .background(
-                                                dayBackground,
-                                                CircleShape
-                                            )
-                                            .clickable {
-                                                selectedDate = date
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = numberFormat.format(day),
-                                            color = when {
-                                                isSelected -> Color.White
-                                                isFriday -> red
-                                                else -> colorScheme.onSurface
-                                            },
-                                            fontWeight = if (isSelected) {
-                                                FontWeight.Bold
-                                            } else {
-                                                FontWeight.Medium
-                                            },
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
-                                    }
+                                .clip(CircleShape)
+                                .clickable {
+                                    selectedMonth = selectedMonth.plusMonths(-1)
+                                    selectedDate = selectedMonth.toGregorian()
                                 }
-                            }
-                        }
+                                .padding(horizontal = 12.dp),
+                            color = Color.White,
+                            style = MaterialTheme.typography.headlineMedium
+                        )
                     }
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(15.dp))
 
-                    // راهنمای رنگ‌ها
+                    // کارت‌های آمار
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CalendarLegend(
-                            color = green,
-                            title = "کارکرد"
+                        DashboardStatCard(
+                            title = "روز کاری",
+                            value = numberFormat.format(workedDays),
+                            icon = "✓",
+                            background = if (isDark) Color(0xFF174C3D) else Color(0xFFDDF5E9),
+                            foreground = if (isDark) Color(0xFF8CE2B8) else Color(0xFF087B53),
+                            modifier = Modifier.weight(1f)
                         )
 
-                        CalendarLegend(
-                            color = red,
-                            title = "غیبت"
+                        DashboardStatCard(
+                            title = "غیبت",
+                            value = numberFormat.format(absentDays),
+                            icon = "×",
+                            background = if (isDark) Color(0xFF542D38) else Color(0xFFFFE1E6),
+                            foreground = if (isDark) Color(0xFFFF9BA8) else Color(0xFFC52F48),
+                            modifier = Modifier.weight(1f)
                         )
 
-                        CalendarLegend(
-                            color = orange,
-                            title = "مرخصی/تعطیل"
+                        DashboardStatCard(
+                            title = "مرخصی",
+                            value = numberFormat.format(leaveDays),
+                            icon = "☂",
+                            background = if (isDark) Color(0xFF514027) else Color(0xFFFFEED3),
+                            foreground = if (isDark) Color(0xFFFFD28B) else Color(0xFFB97813),
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
-
-            // کارت ثبت وضعیت روز
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = cardBackground
-                ),
-                elevation = CardDefaults.cardElevation(
-                    defaultElevation = 2.dp
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(14.dp)
-                ) {
+                Spacer(Modifier.height(17.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "ثبت وضعیت روز",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            Text(
-                                text = "${numberFormat.format(
-                                    JalaliDateUtils.getDay(selectedDate)
-                                )} ${monthNames[
-                                    JalaliDateUtils.getMonth(selectedDate) - 1
-                                ]} ${numberFormat.format(
-                                    JalaliDateUtils.getYear(selectedDate)
-                                )}",
-                                color = secondaryText,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-
-                        if (selectedRecord != null) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = when (selectedRecord.status) {
-                                        AttendanceStatus.WORKED -> "ثبت شده"
-                                        AttendanceStatus.ABSENT -> "غیبت"
-                                        AttendanceStatus.LEAVE -> "مرخصی"
-                                        AttendanceStatus.HOLIDAY -> "تعطیل"
-                                    },
-                                    modifier = Modifier.padding(
-                                        horizontal = 10.dp,
-                                        vertical = 5.dp
-                                    ),
-                                    color = colorScheme.onPrimaryContainer,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(10.dp))
-
-                    if (isSelectedFriday) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (isDarkTheme) {
-                                Color(0xFF492B32)
-                            } else {
-                                Color(0xFFFFE5E5)
-                            }
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp)
-                            ) {
-                                Text(
-                                    text = "جمعه؛ روز تعطیل هفتگی",
-                                    color = red,
-                                    fontWeight = FontWeight.Bold
-                                )
-
-                                if (selectedRecord != null) {
-                                    Spacer(Modifier.height(4.dp))
-
-                                    Text(
-                                        text = "سابقه قبلی این روز محفوظ است و در محاسبه حقوق لحاظ نمی‌شود.",
-                                        color = secondaryText,
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-
-                        if (selectedRecord != null) {
-                            val statusText = when (selectedRecord.status) {
-                                AttendanceStatus.WORKED ->
-                                    "کارکرد ثبت‌شده: ${formatDuration(selectedRecord.workedMinutes)}"
-
-                                AttendanceStatus.ABSENT ->
-                                    "وضعیت فعلی: غیبت"
-
-                                AttendanceStatus.LEAVE ->
-                                    "وضعیت فعلی: مرخصی"
-
-                                AttendanceStatus.HOLIDAY ->
-                                    "وضعیت فعلی: تعطیل رسمی"
-                            }
-
-                            Text(
-                                text = statusText,
-                                color = when (selectedRecord.status) {
-                                    AttendanceStatus.ABSENT -> red
-                                    AttendanceStatus.HOLIDAY -> orange
-                                    AttendanceStatus.LEAVE -> orange
-                                    AttendanceStatus.WORKED -> green
-                                },
-                                fontWeight = FontWeight.Medium,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-
-                            Spacer(Modifier.height(10.dp))
-                        }
-
-                        // ثبت کارکرد
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = {
-                                    onSaveWorkDay(selectedDate, 480)
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(13.dp),
-                                contentPadding = PaddingValues(
-                                    horizontal = 5.dp,
-                                    vertical = 10.dp
-                                ),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = green
-                                )
-                            ) {
-                                Text(
-                                    "روز کامل",
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-
-                            OutlinedButton(
-                                onClick = {
-                                    editingRecord =
-                                        selectedRecord?.status == AttendanceStatus.WORKED
-                                    showWorkDialog = true
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(13.dp),
-                                contentPadding = PaddingValues(
-                                    horizontal = 5.dp,
-                                    vertical = 10.dp
-                                )
-                            ) {
-                                Text(
-                                    if (selectedRecord?.status == AttendanceStatus.WORKED) {
-                                        "ویرایش ساعت"
-                                    } else {
-                                        "ثبت ساعت"
-                                    },
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.height(7.dp))
-
-                        // وضعیت‌های دیگر
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    onSaveStatus(
-                                        selectedDate,
-                                        AttendanceStatus.ABSENT
-                                    )
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(
-                                    horizontal = 3.dp,
-                                    vertical = 7.dp
-                                ),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = red
-                                )
-                            ) {
-                                Text("غیبت")
-                            }
-
-                            OutlinedButton(
-                                onClick = {
-                                    onSaveStatus(
-                                        selectedDate,
-                                        AttendanceStatus.LEAVE
-                                    )
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(
-                                    horizontal = 3.dp,
-                                    vertical = 7.dp
-                                ),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = orange
-                                )
-                            ) {
-                                Text("مرخصی")
-                            }
-
-                            OutlinedButton(
-                                onClick = {
-                                    onSaveStatus(
-                                        selectedDate,
-                                        AttendanceStatus.HOLIDAY
-                                    )
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(
-                                    horizontal = 3.dp,
-                                    vertical = 7.dp
-                                ),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = orange
-                                )
-                            ) {
-                                Text("تعطیل")
-                            }
-                        }
-
-                        if (selectedRecord != null) {
-                            Spacer(Modifier.height(2.dp))
-
-                            TextButton(
-                                onClick = {
-                                    onDeleteRecord(selectedDate)
-                                },
-                                contentPadding = PaddingValues(
-                                    horizontal = 4.dp,
-                                    vertical = 2.dp
-                                )
-                            ) {
-                                Text(
-                                    text = "حذف وضعیت ثبت‌شده",
-                                    color = red
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            // جمع کارکرد ماه
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(13.dp),
-                color = colorScheme.primaryContainer
-            ) {
+                // عنوان تقویم
                 Row(
-                    modifier = Modifier.padding(
-                        horizontal = 13.dp,
-                        vertical = 10.dp
-                    ),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "مجموع کارکرد این ماه",
-                        color = colorScheme.onPrimaryContainer,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium
+                        text = "تقویم کاری",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold
                     )
 
                     Text(
-                        text = formatDuration(totalMinutes),
-                        color = colorScheme.onPrimaryContainer,
-                        fontWeight = FontWeight.Bold,
+                        text = "انتخاب روز",
+                        color = colors.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
+
+                Spacer(Modifier.height(10.dp))
+
+                // کارت تقویم
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = colors.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(3.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            MonthButton(
+                                title = "ماه بعد",
+                                onClick = {
+                                    selectedMonth = selectedMonth.plusMonths(1)
+                                    selectedDate = selectedMonth.toGregorian()
+                                }
+                            )
+
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = monthNames[currentMonth - 1],
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+
+                                Text(
+                                    text = numberFormat.format(currentYear),
+                                    color = colors.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+
+                            MonthButton(
+                                title = "ماه قبل",
+                                onClick = {
+                                    selectedMonth = selectedMonth.plusMonths(-1)
+                                    selectedDate = selectedMonth.toGregorian()
+                                }
+                            )
+                        }
+
+                        Spacer(Modifier.height(15.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            weekDays.forEachIndexed { index, day ->
+                                Text(
+                                    text = day,
+                                    modifier = Modifier.weight(1f),
+                                    color = if (index == 6) red else colors.onSurfaceVariant,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(9.dp))
+
+                        val calendarCells =
+                            (0 until firstDayOffset).map { null } +
+                                (1..monthLength).map { it }
+
+                        val calendarRows =
+                            (firstDayOffset + monthLength + 6) / 7
+
+                        BoxWithConstraints(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val cellWidth = maxWidth / 7
+
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(7),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(cellWidth * calendarRows),
+                                userScrollEnabled = false
+                            ) {
+                                items(calendarCells) { day ->
+                                    if (day == null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(3.dp)
+                                                .aspectRatio(1f)
+                                        )
+                                    } else {
+                                        val date = PersianDate
+                                            .of(currentYear, currentMonth, day)
+                                            .toGregorian()
+
+                                        val record = records.firstOrNull {
+                                            it.date == date
+                                        }
+
+                                        val isFriday = date.dayOfWeek.value == 5
+                                        val isSelected = date == selectedDate
+
+                                        val dayBackground = when {
+                                            isSelected -> blue
+
+                                            record?.status == AttendanceStatus.WORKED ->
+                                                if (isDark) Color(0xFF1F493A)
+                                                else Color(0xFFDDF4E8)
+
+                                            record?.status == AttendanceStatus.ABSENT ->
+                                                if (isDark) Color(0xFF542D38)
+                                                else Color(0xFFFFE1E6)
+
+                                            record?.status == AttendanceStatus.LEAVE ->
+                                                if (isDark) Color(0xFF514027)
+                                                else Color(0xFFFFEED3)
+
+                                            record?.status == AttendanceStatus.HOLIDAY ->
+                                                if (isDark) Color(0xFF393052)
+                                                else Color(0xFFEDE7FF)
+
+                                            isFriday ->
+                                                if (isDark) Color(0xFF492B32)
+                                                else Color(0xFFFFE5E5)
+
+                                            else -> colors.surfaceVariant
+                                        }
+
+                                        val dayTextColor = when {
+                                            isSelected -> Color.White
+                                            isFriday -> red
+                                            else -> colors.onSurface
+                                        }
+
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(3.dp)
+                                                .aspectRatio(1f)
+                                                .clip(CircleShape)
+                                                .background(dayBackground)
+                                                .clickable {
+                                                    selectedDate = date
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = numberFormat.format(day),
+                                                color = dayTextColor,
+                                                fontWeight = if (isSelected) {
+                                                    FontWeight.ExtraBold
+                                                } else {
+                                                    FontWeight.Medium
+                                                },
+                                                style = MaterialTheme.typography.bodyMedium
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            CalendarLegend(green, "روز کاری")
+                            CalendarLegend(red, "غیبت")
+                            CalendarLegend(orange, "مرخصی")
+                            CalendarLegend(purple, "تعطیل")
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(13.dp))
+
+                // ثبت وضعیت روز
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(21.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = colors.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(2.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "▦",
+                                color = blue,
+                                style = MaterialTheme.typography.headlineMedium
+                            )
+
+                            Column(
+                                horizontalAlignment = Alignment.End
+                            ) {
+                                Text(
+                                    text = "ثبت وضعیت روز",
+                                    fontWeight = FontWeight.ExtraBold,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+
+                                Text(
+                                    text = "${numberFormat.format(JalaliDateUtils.getDay(selectedDate))} " +
+                                        "${monthNames[JalaliDateUtils.getMonth(selectedDate) - 1]} " +
+                                        "${numberFormat.format(JalaliDateUtils.getYear(selectedDate))}",
+                                    color = colors.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+
+                        if (selectedRecord != null) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = colors.primaryContainer
+                            ) {
+                                Text(
+                                    text = when (selectedRecord.status) {
+                                        AttendanceStatus.WORKED ->
+                                            "✓ کارکرد ثبت شده: ${formatDuration(selectedRecord.workedMinutes)}"
+                                        AttendanceStatus.ABSENT -> "✕ وضعیت فعلی: غیبت"
+                                        AttendanceStatus.LEAVE -> "مرخصی ثبت شده"
+                                        AttendanceStatus.HOLIDAY -> "تعطیلی ثبت شده"
+                                    },
+                                    modifier = Modifier.padding(10.dp),
+                                    color = colors.onPrimaryContainer,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+
+                            Spacer(Modifier.height(10.dp))
+                        }
+
+                        if (isSelectedFriday) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isDark) Color(0xFF492B32) else Color(0xFFFFE5E5)
+                            ) {
+                                Text(
+                                    text = "جمعه؛ روز تعطیل هفتگی",
+                                    modifier = Modifier.padding(13.dp),
+                                    color = red,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        } else {
+                            // روز کامل و ثبت ساعت
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                ActionButton(
+                                    title = "روز کامل",
+                                    icon = "✓",
+                                    background = green,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    onSaveWorkDay(selectedDate, 480)
+                                }
+
+                                ActionButton(
+                                    title = if (selectedRecord?.status == AttendanceStatus.WORKED) {
+                                        "ویرایش ساعت"
+                                    } else {
+                                        "ثبت ساعت"
+                                    },
+                                    icon = "◷",
+                                    background = blue,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    editingRecord =
+                                        selectedRecord?.status == AttendanceStatus.WORKED
+                                    showWorkDialog = true
+                                }
+                            }
+
+                            Spacer(Modifier.height(8.dp))
+
+                            // غیبت و مرخصی و تعطیلی
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                ActionButton(
+                                    title = "غیبت",
+                                    icon = "×",
+                                    background = red,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    onSaveStatus(selectedDate, AttendanceStatus.ABSENT)
+                                }
+
+                                ActionButton(
+                                    title = "مرخصی",
+                                    icon = "☂",
+                                    background = orange,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    onSaveStatus(selectedDate, AttendanceStatus.LEAVE)
+                                }
+
+                                ActionButton(
+                                    title = "تعطیل",
+                                    icon = "✦",
+                                    background = purple,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    onSaveStatus(selectedDate, AttendanceStatus.HOLIDAY)
+                                }
+                            }
+
+                            if (selectedRecord != null) {
+                                TextButton(
+                                    onClick = {
+                                        onDeleteRecord(selectedDate)
+                                    },
+                                    modifier = Modifier.align(Alignment.End)
+                                ) {
+                                    Text(
+                                        text = "حذف وضعیت ثبت‌شده",
+                                        color = red
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                // ثبت مساعده در صفحه اصلی
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            advanceAmount = ""
+                            advanceNote = ""
+                            advanceDate = JalaliDateUtils.format(selectedDate)
+                            advanceError = ""
+                            showAdvanceDialog = true
+                        },
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = colors.primaryContainer
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "＋",
+                            color = colors.onPrimaryContainer,
+                            style = MaterialTheme.typography.headlineLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Column(
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            Text(
+                                text = "ثبت مساعده",
+                                color = colors.onPrimaryContainer,
+                                fontWeight = FontWeight.ExtraBold,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            Text(
+                                text = "ثبت مبلغ پیش‌پرداخت و تاریخ پرداخت",
+                                color = colors.onPrimaryContainer.copy(alpha = 0.8f),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+
+                        Text(
+                            text = "▣",
+                            color = colors.onPrimaryContainer,
+                            style = MaterialTheme.typography.headlineMedium
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                // جمع کارکرد ماه
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(15.dp),
+                    color = colors.surfaceVariant
+                ) {
+                    Row(
+                        modifier = Modifier.padding(13.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = formatDuration(totalMinutes),
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onSurface
+                        )
+
+                        Text(
+                            text = "مجموع کارکرد این ماه",
+                            color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(15.dp))
             }
         }
+
+        // نوار ناوبری پایین
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = colors.surface,
+            shadowElevation = 12.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 5.dp, vertical = 7.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BottomNavigationItem(
+                    icon = "▥",
+                    title = "خلاصه کارکرد",
+                    onClick = onSummaryClick
+                )
+
+                BottomNavigationItem(
+                    icon = "▣",
+                    title = "حقوق ماهانه",
+                    onClick = onSalaryClick
+                )
+
+                BottomNavigationItem(
+                    icon = "⌂",
+                    title = "خانه",
+                    selected = true,
+                    onClick = {}
+                )
+
+                BottomNavigationItem(
+                    icon = "⚙",
+                    title = "تنظیمات",
+                    onClick = onSettingsClick
+                )
+            }
+        }
+    }
+
+    // دیالوگ ثبت مساعده
+    if (showAdvanceDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showAdvanceDialog = false
+            },
+            shape = RoundedCornerShape(22.dp),
+            title = {
+                Text(
+                    text = "ثبت مساعده جدید",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = advanceAmount,
+                        onValueChange = {
+                            advanceAmount = it.filter(Char::isDigit)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("مبلغ مساعده به تومان") },
+                        singleLine = true
+                    )
+
+                    OutlinedTextField(
+                        value = advanceDate,
+                        onValueChange = {
+                            advanceDate = it
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("تاریخ شمسی") },
+                        placeholder = { Text("1405/01/01") },
+                        singleLine = true,
+                        isError = parseAdvanceDate(advanceDate) == null
+                    )
+
+                    OutlinedTextField(
+                        value = advanceNote,
+                        onValueChange = {
+                            advanceNote = it
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("توضیحات (اختیاری)") },
+                        minLines = 2
+                    )
+
+                    if (advanceError.isNotBlank()) {
+                        Text(
+                            text = advanceError,
+                            color = colors.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val amount = advanceAmount.toLongOrNull()
+                        val date = parseAdvanceDate(advanceDate)
+
+                        when {
+                            amount == null || amount <= 0 -> {
+                                advanceError = "مبلغ معتبر وارد کنید."
+                            }
+
+                            date == null -> {
+                                advanceError = "تاریخ شمسی معتبر وارد کنید."
+                            }
+
+                            else -> {
+                                onAddAdvance(
+                                    amount,
+                                    JalaliDateUtils.format(date),
+                                    advanceNote.trim()
+                                )
+                                showAdvanceDialog = false
+                            }
+                        }
+                    }
+                ) {
+                    Text("ثبت مساعده")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showAdvanceDialog = false
+                    }
+                ) {
+                    Text("انصراف")
+                }
+            }
+        )
     }
 
     // پنجره انتخاب ظاهر
@@ -830,9 +951,7 @@ fun DashboardScreen(
                 )
             },
             text = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
+                Column {
                     listOf(
                         "system" to "پیروی از تنظیمات دستگاه",
                         "light" to "روشن",
@@ -844,7 +963,7 @@ fun DashboardScreen(
                                 .clickable {
                                     onThemeModeChange(value)
                                 }
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
@@ -854,10 +973,7 @@ fun DashboardScreen(
                                 }
                             )
 
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
+                            Text(label)
                         }
                     }
                 }
@@ -904,38 +1020,100 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun SummaryCard(
+private fun HeaderAction(
+    icon: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .size(39.dp)
+            .clickable(onClick = onClick),
+        shape = CircleShape,
+        color = Color.White.copy(alpha = 0.12f)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = icon,
+                color = Color.White,
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+    }
+}
+
+@Composable
+private fun DashboardStatCard(
     title: String,
     value: String,
+    icon: String,
+    background: Color,
+    foreground: Color,
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier,
-        color = Color.White.copy(alpha = 0.13f),
-        shape = RoundedCornerShape(15.dp)
+        color = background,
+        shape = RoundedCornerShape(18.dp)
     ) {
         Column(
             modifier = Modifier.padding(
                 horizontal = 5.dp,
-                vertical = 10.dp
+                vertical = 12.dp
             ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = value,
-                color = Color.White,
-                fontWeight = FontWeight.ExtraBold,
-                style = MaterialTheme.typography.titleLarge
-            )
+            Surface(
+                shape = CircleShape,
+                color = foreground
+            ) {
+                Box(
+                    modifier = Modifier.size(27.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = icon,
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
 
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(5.dp))
 
             Text(
                 text = title,
-                color = Color.White.copy(alpha = 0.85f),
-                style = MaterialTheme.typography.bodySmall
+                color = foreground,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = value,
+                color = foreground,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold
             )
         }
+    }
+}
+
+@Composable
+private fun MonthButton(
+    title: String,
+    onClick: () -> Unit
+) {
+    FilledTonalButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(
+            horizontal = 9.dp,
+            vertical = 5.dp
+        ),
+        shape = RoundedCornerShape(11.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall
+        )
     }
 }
 
@@ -950,7 +1128,7 @@ private fun CalendarLegend(
     ) {
         Box(
             modifier = Modifier
-                .size(8.dp)
+                .size(9.dp)
                 .background(color, CircleShape)
         )
 
@@ -958,6 +1136,68 @@ private fun CalendarLegend(
             text = title,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall
+        )
+    }
+}
+
+@Composable
+private fun ActionButton(
+    title: String,
+    icon: String,
+    background: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = RoundedCornerShape(13.dp),
+        contentPadding = PaddingValues(
+            horizontal = 4.dp,
+            vertical = 9.dp
+        ),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = background,
+            contentColor = Color.White
+        )
+    ) {
+        Text(
+            text = "$title  $icon",
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelLarge
+        )
+    }
+}
+
+@Composable
+private fun BottomNavigationItem(
+    icon: String,
+    title: String,
+    selected: Boolean = false,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val tint = if (selected) colors.primary else colors.onSurfaceVariant
+
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(13.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = icon,
+            color = tint,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            text = title,
+            color = tint,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
         )
     }
 }
