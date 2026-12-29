@@ -17,7 +17,7 @@ import com.aminyaseri21.karshomar.core.data.AdvanceRepository
 import com.aminyaseri21.karshomar.core.data.AttendanceRepository
 import com.aminyaseri21.karshomar.core.data.SalarySettingsRepository
 import com.aminyaseri21.karshomar.core.database.DatabaseProvider
-import com.aminyaseri21.karshomar.core.designsystem.KarshomarTheme
+import com.aminyaseri21.karshomar.core.designsystem.KarshomarAppTheme
 import com.aminyaseri21.karshomar.feature.attendance.AdvanceViewModel
 import com.aminyaseri21.karshomar.feature.attendance.AdvanceViewModelFactory
 import com.aminyaseri21.karshomar.feature.attendance.AttendanceViewModel
@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
                 else -> isSystemInDarkTheme()
             }
 
-            KarshomarTheme(darkTheme = dark) {
+            KarshomarAppTheme(darkTheme = dark) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalLayoutDirection provides LayoutDirection.Rtl
                 ) {
@@ -90,7 +90,6 @@ class MainActivity : ComponentActivity() {
                     var page by remember { mutableStateOf("home") }
 
                     when (page) {
-
                         "settings" -> SettingsScreen(
                             themeMode = themeMode,
                             onThemeModeChange = {
