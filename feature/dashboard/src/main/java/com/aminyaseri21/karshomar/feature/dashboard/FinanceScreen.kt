@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -17,6 +18,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -37,16 +39,12 @@ import com.aminyaseri21.karshomar.core.database.AdvanceEntity
 import com.aminyaseri21.karshomar.core.domain.AttendanceRecord
 import com.aminyaseri21.karshomar.core.domain.AttendanceStatus
 import com.aminyaseri21.karshomar.core.domain.SalaryCalculator
+import com.aminyaseri21.karshomar.core.domain.SalaryBreakdown
 import com.aminyaseri21.karshomar.core.domain.SalarySettings
 import com.github.mfathi91.time.PersianDate
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.util.Locale
-
-private val FinanceBlue = Color(0xFF123F80)
-private val FinanceGreen = Color(0xFF16845B)
-private val FinanceRed = Color(0xFFC74747)
-private val FinanceOrange = Color(0xFFD98224)
 
 @Composable
 fun FinanceScreen(
@@ -56,9 +54,9 @@ fun FinanceScreen(
     onAddAdvance: (Long, String, String) -> Unit,
     onUpdateAdvance: (Long, Long, String, String) -> Unit,
     onDeleteAdvance: (Long) -> Unit,
-    onBack: () -> Unit,
-    showSummaryInitially: Boolean = false
+    onBack: () -> Unit
 ) {
+    var salaryResult by remember { mutableStateOf<SalaryBreakdown?>(null) }
     var selectedDateText by remember { mutableStateOf(JalaliDateUtils.format(LocalDate.now())) }
     var amountText by remember { mutableStateOf("") }
     var noteText by remember { mutableStateOf("") }
@@ -68,6 +66,14 @@ fun FinanceScreen(
     var errorMessage by remember { mutableStateOf("") }
 
     val formatter = remember { NumberFormat.getNumberInstance(Locale("fa", "IR")) }
+    val financeBlue = MaterialTheme.colorScheme.primary
+    val financeGreen = MaterialTheme.colorScheme.secondary
+    val financeRed = MaterialTheme.colorScheme.error
+    val financeOrange = if (MaterialTheme.colorScheme.background.red < 0.1f) {
+        Color(0xFFE7B56F)
+    } else {
+        Color(0xFFB97825)
+    }
     fun money(value: Long) = "${formatter.format(value)} تومان"
     fun parsePersianDate(value: String): LocalDate? = try {
         val parts = value.trim().split("/")
@@ -79,24 +85,20 @@ fun FinanceScreen(
 
     val selectedDate = parsePersianDate(selectedDateText)
     val filteredRecords = selectedDate?.let { date -> records.filter { !it.date.isAfter(date) } } ?: emptyList()
-    val salary = SalaryCalculator.calculateMonth(
-        records = filteredRecords,
-        dailyWage = settings.dailyWage,
-        overtimeMultiplier = settings.overtimeMultiplier
-    )
     val totalAdvances = selectedDate?.let { date ->
         advances.filter { advance -> parsePersianDate(advance.date)?.let { !it.isAfter(date) } ?: false }
             .sumOf { it.amount }
     } ?: 0L
-    val netPayable = salary.totalPay - totalAdvances
     val workedDays = filteredRecords.count { it.status == AttendanceStatus.WORKED }
-    val totalMinutes = filteredRecords.filter { it.status == AttendanceStatus.WORKED }.sumOf { it.workedMinutes }
+    val workedRecords = filteredRecords.filter { it.status == AttendanceStatus.WORKED }
+    val totalMinutes = workedRecords.sumOf { it.workedMinutes }
+    val overtimeMinutes = workedRecords.sumOf { (it.workedMinutes - 480).coerceAtLeast(0) }
     val durationText = "${formatter.format(totalMinutes / 60)} ساعت و ${formatter.format(totalMinutes % 60)} دقیقه"
-    val overtimeText = "${formatter.format(salary.overtimeMinutes / 60)} ساعت و ${formatter.format(salary.overtimeMinutes % 60)} دقیقه"
+    val overtimeText = "${formatter.format(overtimeMinutes / 60)} ساعت و ${formatter.format(overtimeMinutes % 60)} دقیقه"
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -107,10 +109,9 @@ fun FinanceScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            TextButton(onClick = onBack) { Text("بازگشت") }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = if (showSummaryInitially) "خلاصه کارکرد" else "حقوق ماهانه",
+                    text = "محاسبه حقوق",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.primary
@@ -121,13 +122,21 @@ fun FinanceScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Button(
+                onClick = onBack,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            ) { Text("بازگشت") }
         }
 
         Spacer(Modifier.height(16.dp))
         FinanceSectionCard(title = "تاریخ محاسبه", subtitle = "حقوق و کارکرد تا تاریخ انتخاب‌شده") {
             OutlinedTextField(
                 value = selectedDateText,
-                onValueChange = { selectedDateText = it },
+                onValueChange = { selectedDateText = it; salaryResult = null },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("تاریخ شمسی") },
                 placeholder = { Text("1405/01/01") },
@@ -144,24 +153,44 @@ fun FinanceScreen(
         }
 
         Spacer(Modifier.height(12.dp))
-        FinanceSectionCard(title = "وضعیت مالی", subtitle = "مبالغ بر اساس کارکرد ثبت‌شده محاسبه شده‌اند") {
-            FinanceSummaryCard("حقوق محاسبه‌شده", money(salary.totalPay), accent = FinanceBlue)
-            FinanceSummaryCard("مجموع مساعده پرداخت‌شده", money(totalAdvances), accent = FinanceOrange)
-            FinanceSummaryCard(
-                "مانده حقوق",
-                money(netPayable),
-                accent = if (netPayable < 0) FinanceRed else FinanceGreen,
-                emphasized = true
-            )
-        }
-
-        Spacer(Modifier.height(12.dp))
         FinanceSectionCard(title = "خلاصه کارکرد", subtitle = "آمار تجمیعی تا تاریخ انتخابی") {
             FinanceInfoRow("روزهای ثبت‌شده کاری", formatter.format(workedDays))
             FinanceInfoRow("مجموع ساعات کارکرد", durationText)
             FinanceInfoRow("میزان اضافه‌کاری", overtimeText)
-            FinanceInfoRow("حقوق عادی", money(salary.regularPay))
-            FinanceInfoRow("مبلغ اضافه‌کاری", money(salary.overtimePay))
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = {
+                salaryResult = SalaryCalculator.calculateMonth(
+                    records = filteredRecords,
+                    dailyWage = settings.dailyWage,
+                    overtimeMultiplier = settings.overtimeMultiplier
+                )
+            },
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            enabled = selectedDate != null,
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+        ) {
+            Text("محاسبه حقوق", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+        }
+
+        salaryResult?.let { salary ->
+            val netPayable = salary.totalPay - totalAdvances
+            Spacer(Modifier.height(10.dp))
+            FinanceSectionCard(title = "نتیجه محاسبه حقوق", subtitle = "حقوق و مساعده‌ها تا تاریخ انتخاب‌شده") {
+                FinanceSummaryCard("حقوق کسب‌شده", money(salary.totalPay), accent = financeBlue)
+                FinanceSummaryCard("مجموع مساعده پرداخت‌شده", money(totalAdvances), accent = financeOrange)
+                FinanceSummaryCard(
+                    "مانده قابل پرداخت",
+                    money(netPayable),
+                    accent = if (netPayable < 0) financeRed else financeGreen,
+                    emphasized = true
+                )
+                FinanceInfoRow("حقوق عادی", money(salary.regularPay))
+                FinanceInfoRow("مبلغ اضافه‌کاری", money(salary.overtimePay))
+            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -179,7 +208,7 @@ fun FinanceScreen(
                     errorMessage = ""
                 },
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = FinanceBlue)
+                colors = ButtonDefaults.buttonColors(containerColor = financeBlue)
             ) { Text("＋ ثبت مساعده") }
             Text("مساعده‌ها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
@@ -210,7 +239,7 @@ fun FinanceScreen(
                         horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Text(money(advance.amount), fontWeight = FontWeight.Bold, color = FinanceBlue)
+                        Text(money(advance.amount), fontWeight = FontWeight.Bold, color = financeBlue)
                         Text("تاریخ: ${advance.date}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (advance.note.isNotBlank()) Text(advance.note, style = MaterialTheme.typography.bodyMedium)
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
@@ -294,7 +323,7 @@ fun FinanceScreen(
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = FinanceBlue)
+                    colors = ButtonDefaults.buttonColors(containerColor = financeBlue)
                 ) { Text("ذخیره") }
             },
             dismissButton = { TextButton(onClick = { showForm = false }) { Text("انصراف") } }
@@ -381,8 +410,8 @@ private fun FinanceInfoRow(title: String, value: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.width(8.dp))
         Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(8.dp))
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
     }
 }
