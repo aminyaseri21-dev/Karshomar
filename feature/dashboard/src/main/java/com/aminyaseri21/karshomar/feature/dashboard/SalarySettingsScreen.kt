@@ -38,9 +38,6 @@ import com.aminyaseri21.karshomar.core.domain.SalarySettings
 import java.text.NumberFormat
 import java.util.Locale
 
-private val SalarySettingsBlue = Color(0xFF123F80)
-private val SalarySettingsGreen = Color(0xFF16845B)
-
 @Composable
 fun SalarySettingsScreen(
     settings: SalarySettings,
@@ -82,10 +79,6 @@ fun SalarySettingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onBack) {
-                Text("بازگشت")
-            }
-
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = "تنظیمات حقوق",
@@ -99,6 +92,17 @@ fun SalarySettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Button(
+                onClick = onBack,
+                shape = RoundedCornerShape(13.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            ) {
+                Text("بازگشت", fontWeight = FontWeight.SemiBold)
+            }
+
         }
 
         SalarySettingsSectionCard(
@@ -157,7 +161,7 @@ fun SalarySettingsScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                color = SalarySettingsGreen.copy(alpha = 0.08f)
+                color = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Column(
                     modifier = Modifier.padding(13.dp),
@@ -173,7 +177,7 @@ fun SalarySettingsScreen(
                         text = "${formatter.format(dailyWage / 8)} تومان",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = SalarySettingsGreen
+                        color = MaterialTheme.colorScheme.secondary
                     )
                 }
             }
@@ -207,7 +211,7 @@ fun SalarySettingsScreen(
             enabled = dailyWage > 0,
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = SalarySettingsBlue
+                containerColor = MaterialTheme.colorScheme.primary
             )
         ) {
             Text(
@@ -268,14 +272,14 @@ private fun SalarySettingInfoRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
             text = title,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold
         )
     }
 }
