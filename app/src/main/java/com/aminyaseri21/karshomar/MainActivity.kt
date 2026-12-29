@@ -125,7 +125,8 @@ class MainActivity : ComponentActivity() {
                             onDeleteAdvance = advanceVm::deleteAdvance,
                             onBack = {
                                 page = "home"
-                            }
+                            },
+                            showSummaryInitially = page == "summary"
                         )
 
                         else -> DashboardScreen(
