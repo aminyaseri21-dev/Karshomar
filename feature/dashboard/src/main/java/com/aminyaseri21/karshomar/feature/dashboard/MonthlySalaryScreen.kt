@@ -1,12 +1,17 @@
 package com.aminyaseri21.karshomar.feature.dashboard
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -17,7 +22,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aminyaseri21.karshomar.core.domain.AttendanceRecord
 import com.aminyaseri21.karshomar.core.domain.AttendanceStatus
@@ -28,18 +35,9 @@ import java.text.NumberFormat
 import java.util.Locale
 
 private val persianMonthNames = listOf(
-    "فروردین",
-    "اردیبهشت",
-    "خرداد",
-    "تیر",
-    "مرداد",
-    "شهریور",
-    "مهر",
-    "آبان",
-    "آذر",
-    "دی",
-    "بهمن",
-    "اسفند"
+    "فروردین", "اردیبهشت", "خرداد", "تیر",
+    "مرداد", "شهریور", "مهر", "آبان",
+    "آذر", "دی", "بهمن", "اسفند"
 )
 
 @Composable
@@ -48,46 +46,25 @@ fun MonthlySalaryScreen(
     settings: SalarySettings,
     onBack: () -> Unit = {}
 ) {
-    val today = remember {
-        PersianDate.now()
-    }
+    val today = remember { PersianDate.now() }
 
     var selectedMonth by remember {
-        mutableStateOf(
-            PersianDate.of(
-                today.year,
-                today.monthValue,
-                1
-            )
-        )
+        mutableStateOf(PersianDate.of(today.year, today.monthValue, 1))
     }
 
     val nextMonth = selectedMonth.plusMonths(1)
-
     val startDate = selectedMonth.toGregorian()
     val endDate = nextMonth.toGregorian()
 
-    // تمام سوابق ماه، شامل جمعه‌ها
+    // تمام سوابق همان ماه، از جمله جمعه‌ها، در محاسبه لحاظ می‌شوند.
     val monthlyRecords = records.filter { record ->
-        !record.date.isBefore(startDate) &&
-            record.date.isBefore(endDate)
+        !record.date.isBefore(startDate) && record.date.isBefore(endDate)
     }
 
-    val workedDays = monthlyRecords.count {
-        it.status == AttendanceStatus.WORKED
-    }
-
-    val absentDays = monthlyRecords.count {
-        it.status == AttendanceStatus.ABSENT
-    }
-
-    val leaveDays = monthlyRecords.count {
-        it.status == AttendanceStatus.LEAVE
-    }
-
-    val holidayDays = monthlyRecords.count {
-        it.status == AttendanceStatus.HOLIDAY
-    }
+    val workedDays = monthlyRecords.count { it.status == AttendanceStatus.WORKED }
+    val absentDays = monthlyRecords.count { it.status == AttendanceStatus.ABSENT }
+    val leaveDays = monthlyRecords.count { it.status == AttendanceStatus.LEAVE }
+    val holidayDays = monthlyRecords.count { it.status == AttendanceStatus.HOLIDAY }
 
     val result = SalaryCalculator.calculateMonth(
         records = monthlyRecords,
@@ -96,85 +73,89 @@ fun MonthlySalaryScreen(
     )
 
     val formatter = remember {
-        NumberFormat.getNumberInstance(
-            Locale("fa", "IR")
-        )
+        NumberFormat.getNumberInstance(Locale("fa", "IR"))
     }
 
-    fun money(value: Long): String {
-        return formatter.format(value) + " تومان"
-    }
+    fun money(value: Long): String = "${formatter.format(value)} تومان"
 
     fun duration(minutes: Int): String {
         val hours = minutes / 60
         val remainingMinutes = minutes % 60
-
-        return "${formatter.format(hours)} ساعت و " +
-            "${formatter.format(remainingMinutes)} دقیقه"
+        return "${formatter.format(hours)} ساعت و ${formatter.format(remainingMinutes)} دقیقه"
     }
 
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.End
     ) {
-
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedButton(
-                onClick = onBack
-            ) {
+            OutlinedButton(onClick = onBack, shape = RoundedCornerShape(14.dp)) {
                 Text("بازگشت")
             }
 
-            Text(
-                text = "گزارش حقوق ماهانه",
-                style = MaterialTheme.typography.headlineSmall
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "حقوق ماهانه",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "گزارش و جزئیات محاسبه حقوق",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
         Card(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedButton(
-                    onClick = {
-                        selectedMonth =
-                            selectedMonth.plusMonths(-1)
-                    }
+                    onClick = { selectedMonth = selectedMonth.plusMonths(-1) },
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text("ماه قبل")
                 }
 
-                Column {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = persianMonthNames[
-                            selectedMonth.monthValue - 1
-                        ],
-                        style = MaterialTheme.typography.titleLarge
+                        text = persianMonthNames[selectedMonth.monthValue - 1],
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-
                     Text(
-                        text = formatter.format(
-                            selectedMonth.year
-                        ),
-                        style = MaterialTheme.typography.bodyMedium
+                        text = formatter.format(selectedMonth.year),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
 
                 OutlinedButton(
-                    onClick = {
-                        selectedMonth =
-                            selectedMonth.plusMonths(1)
-                    }
+                    onClick = { selectedMonth = selectedMonth.plusMonths(1) },
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Text("ماه بعد")
                 }
@@ -183,156 +164,127 @@ fun MonthlySalaryScreen(
 
         Card(
             modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(
-                containerColor =
-                    MaterialTheme.colorScheme.primaryContainer
-            )
+                containerColor = MaterialTheme.colorScheme.primary
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
         ) {
             Column(
-                modifier = Modifier.padding(20.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.End
             ) {
                 Text(
-                    text = "مجموع حقوق این ماه",
-                    style = MaterialTheme.typography.titleMedium
+                    text = "مجموع حقوق کسب‌شده این ماه",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
-
-                Spacer(
-                    modifier = Modifier.height(12.dp)
-                )
-
                 Text(
                     text = money(result.totalPay),
-                    style = MaterialTheme.typography.headlineMedium
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
             }
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "خلاصه روزهای ماه",
-                    style = MaterialTheme.typography.titleMedium
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("روزهای کارکرد")
-                    Text(formatter.format(workedDays))
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("روزهای غیبت")
-                    Text(formatter.format(absentDays))
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("روزهای مرخصی")
-                    Text(formatter.format(leaveDays))
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("تعطیلات رسمی ثبت‌شده")
-                    Text(formatter.format(holidayDays))
-                }
-            }
+        MonthlySalarySectionCard(title = "خلاصه روزهای ماه") {
+            MonthlySalaryInfoRow("روزهای کارکرد", formatter.format(workedDays))
+            MonthlySalaryInfoRow("روزهای غیبت", formatter.format(absentDays))
+            MonthlySalaryInfoRow("روزهای مرخصی", formatter.format(leaveDays))
+            MonthlySalaryInfoRow("تعطیلات رسمی ثبت‌شده", formatter.format(holidayDays))
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "جزئیات محاسبه",
-                    style = MaterialTheme.typography.titleMedium
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("ساعات عادی")
-                    Text(duration(result.regularMinutes))
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("مبلغ ساعات عادی")
-                    Text(money(result.regularPay))
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("ساعات اضافه‌کاری")
-                    Text(duration(result.overtimeMinutes))
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("مبلغ اضافه‌کاری")
-                    Text(money(result.overtimePay))
-                }
-            }
+        MonthlySalarySectionCard(title = "جزئیات محاسبه حقوق") {
+            MonthlySalaryInfoRow("ساعات عادی", duration(result.regularMinutes))
+            MonthlySalaryInfoRow("مبلغ ساعات عادی", money(result.regularPay))
+            MonthlySalaryInfoRow("ساعات اضافه‌کاری", duration(result.overtimeMinutes))
+            MonthlySalaryInfoRow("مبلغ اضافه‌کاری", money(result.overtimePay))
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Text(
-                    text = "نرخ محاسبه",
-                    style = MaterialTheme.typography.titleMedium
-                )
-
-                Spacer(
-                    modifier = Modifier.height(8.dp)
-                )
-
-                Text(
-                    text = "دستمزد روزانه: ${money(settings.dailyWage)}"
-                )
-
-                Text(
-                    text = "دستمزد ساعتی: ${money(settings.hourlyWage)}"
-                )
-
-                Text(
-                    text = "نرخ اضافه‌کاری: برابر ساعت عادی"
-                )
-            }
+        MonthlySalarySectionCard(title = "نرخ محاسبه") {
+            MonthlySalaryInfoRow("دستمزد روزانه", money(settings.dailyWage))
+            MonthlySalaryInfoRow("دستمزد ساعتی", money(settings.hourlyWage))
+            MonthlySalaryInfoRow("نرخ اضافه‌کاری", "برابر نرخ عادی هر ساعت")
         }
 
         if (monthlyRecords.isEmpty()) {
-            Text(
-                text = "برای این ماه هنوز سابقه کاری ثبت نشده است.",
-                style = MaterialTheme.typography.bodyMedium
-            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            ) {
+                Text(
+                    text = "برای این ماه هنوز سابقه کاری ثبت نشده است.",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
+
+        Spacer(modifier = Modifier.height(6.dp))
+    }
+}
+
+@Composable
+private fun MonthlySalarySectionCard(
+    title: String,
+    content: @Composable () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp),
+            horizontalAlignment = Alignment.End
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            content()
+        }
+    }
+}
+
+@Composable
+private fun MonthlySalaryInfoRow(
+    title: String,
+    value: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
