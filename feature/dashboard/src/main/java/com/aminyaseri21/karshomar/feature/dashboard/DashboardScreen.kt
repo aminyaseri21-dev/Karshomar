@@ -13,6 +13,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -57,14 +64,14 @@ fun DashboardScreen(
     onReportsClick: () -> Unit = {},
     onSalaryClick: () -> Unit = {},
     onSummaryClick: () -> Unit = {},
-    themeMode: String = "system",
+    themeMode: String = "light",
     onThemeModeChange: (String) -> Unit = {},
     onAddAdvance: (Long, String, String) -> Unit = { _, _, _ -> }
 ) {
     val colors = MaterialTheme.colorScheme
-    val isDark = colors.background.red < 0.2f
+    val isDark = themeMode == "dark"
 
-    val blue = colors.primary
+    val blue = if (isDark) Color(0xFF1D3554) else Color(0xFF2457A6)
     val green = if (isDark) Color(0xFF70D5A6) else WorkGreen
     val red = if (isDark) Color(0xFFFF8995) else AbsentRed
     val orange = if (isDark) Color(0xFFFFC66D) else LeaveOrange
@@ -85,7 +92,6 @@ fun DashboardScreen(
     }
 
     var showWorkDialog by remember { mutableStateOf(false) }
-    var showThemeDialog by remember { mutableStateOf(false) }
     var showAdvanceDialog by remember { mutableStateOf(false) }
     var editingRecord by remember { mutableStateOf(false) }
 
@@ -196,22 +202,19 @@ fun DashboardScreen(
                         Row(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            HeaderAction(
-                                icon = "⚙",
-                                onClick = onSettingsClick
+                            Image(
+                                painter = painterResource(
+                                    id = R.drawable.karshomar_logo
+                                ),
+                                contentDescription = "لوگوی کارشمار",
+                                modifier = Modifier
+                                    .size(58.dp)
+                                    .clip(RoundedCornerShape(15.dp)),
+                                contentScale = ContentScale.Crop
                             )
 
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(10.dp))
 
-                            HeaderAction(
-                                icon = "☼",
-                                onClick = { showThemeDialog = true }
-                            )
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
                             Column(
                                 horizontalAlignment = Alignment.End
                             ) {
@@ -228,20 +231,14 @@ fun DashboardScreen(
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
-
-                            Spacer(Modifier.width(10.dp))
-
-                            Image(
-                                painter = painterResource(
-                                    id = R.drawable.karshomar_logo
-                                ),
-                                contentDescription = "لوگوی کارشمار",
-                                modifier = Modifier
-                                    .size(58.dp)
-                                    .clip(RoundedCornerShape(15.dp)),
-                                contentScale = ContentScale.Crop
-                            )
                         }
+
+                        HeaderAction(
+                            icon = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                            onClick = {
+                                onThemeModeChange(if (isDark) "light" else "dark")
+                            }
+                        )
                     }
 
                     Spacer(Modifier.height(20.dp))
@@ -281,7 +278,7 @@ fun DashboardScreen(
                             Spacer(Modifier.width(9.dp))
 
                             Text(
-                                text = "${monthNames[currentMonth - 1]} $currentYear",
+                                text = "${monthNames[currentMonth - 1]} ${currentYear.toString()}",
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleMedium
@@ -402,7 +399,7 @@ fun DashboardScreen(
                                 )
 
                                 Text(
-                                    text = numberFormat.format(currentYear),
+                                    text = currentYear.toString(),
                                     color = colors.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -695,16 +692,16 @@ fun DashboardScreen(
                             }
 
                             if (selectedRecord != null) {
-                                TextButton(
-                                    onClick = {
-                                        onDeleteRecord(selectedDate)
-                                    },
-                                    modifier = Modifier.align(Alignment.End)
-                                ) {
-                                    Text(
-                                        text = "حذف وضعیت ثبت‌شده",
-                                        color = red
+                                Button(
+                                    onClick = { onDeleteRecord(selectedDate) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (isDark) Color(0xFF5A3038) else Color(0xFFFCE8EA),
+                                        contentColor = if (isDark) Color(0xFFFFC5CB) else Color(0xFF9D2938)
                                     )
+                                ) {
+                                    Text("حذف وضعیت ثبت‌شده", fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -726,7 +723,7 @@ fun DashboardScreen(
                         },
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = colors.primaryContainer
+                        containerColor = if (isDark) Color(0xFF214B42) else Color(0xFFE3F4EE)
                     )
                 ) {
                     Row(
@@ -737,33 +734,34 @@ fun DashboardScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "＋",
-                            color = colors.onPrimaryContainer,
-                            style = MaterialTheme.typography.headlineLarge,
-                            fontWeight = FontWeight.Bold
+                            text = "▣",
+                            color = if (isDark) Color(0xFFB9E9D8) else Color(0xFF176B53),
+                            style = MaterialTheme.typography.headlineMedium
                         )
 
                         Column(
+                            modifier = Modifier.weight(1f),
                             horizontalAlignment = Alignment.End
                         ) {
                             Text(
                                 text = "ثبت مساعده",
-                                color = colors.onPrimaryContainer,
+                                color = if (isDark) Color(0xFFE4F7EF) else Color(0xFF174E3E),
                                 fontWeight = FontWeight.ExtraBold,
                                 style = MaterialTheme.typography.titleMedium
                             )
 
                             Text(
                                 text = "ثبت مبلغ پیش‌پرداخت و تاریخ پرداخت",
-                                color = colors.onPrimaryContainer.copy(alpha = 0.8f),
+                                color = if (isDark) Color(0xFFB9D9CD) else Color(0xFF527568),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
 
                         Text(
-                            text = "▣",
-                            color = colors.onPrimaryContainer,
-                            style = MaterialTheme.typography.headlineMedium
+                            text = "＋",
+                            color = if (isDark) Color(0xFFB9E9D8) else Color(0xFF176B53),
+                            style = MaterialTheme.typography.headlineLarge,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -774,23 +772,32 @@ fun DashboardScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(15.dp),
-                    color = colors.surfaceVariant
+                    color = if (isDark) Color(0xFF24364B) else Color(0xFFE9F0FA)
                 ) {
                     Row(
-                        modifier = Modifier.padding(13.dp),
+                        modifier = Modifier.fillMaxWidth().padding(15.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = "مجموع کارکرد این ماه",
+                                color = colors.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = formatDuration(totalMinutes),
+                                fontWeight = FontWeight.ExtraBold,
+                                color = colors.onSurface,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
                         Text(
-                            text = formatDuration(totalMinutes),
+                            text = "◷",
                             fontWeight = FontWeight.Bold,
-                            color = colors.onSurface
-                        )
-
-                        Text(
-                            text = "مجموع کارکرد این ماه",
-                            color = colors.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
+                            color = colors.primary,
+                            style = MaterialTheme.typography.headlineMedium
                         )
                     }
                 }
@@ -809,31 +816,23 @@ fun DashboardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 5.dp, vertical = 7.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BottomNavigationItem(
-                    icon = "▥",
-                    title = "خلاصه کارکرد",
-                    onClick = onSummaryClick
-                )
-
-                BottomNavigationItem(
-                    icon = "▣",
-                    title = "حقوق ماهانه",
-                    onClick = onSalaryClick
-                )
-
-                BottomNavigationItem(
-                    icon = "⌂",
+                    icon = Icons.Outlined.Home,
                     title = "خانه",
                     selected = true,
                     onClick = {}
                 )
-
                 BottomNavigationItem(
-                    icon = "⚙",
+                    icon = Icons.Outlined.Calculate,
+                    title = "محاسبه حقوق",
+                    onClick = onSalaryClick
+                )
+                BottomNavigationItem(
+                    icon = Icons.Outlined.Settings,
                     title = "تنظیمات",
                     onClick = onSettingsClick
                 )
@@ -941,59 +940,6 @@ fun DashboardScreen(
         )
     }
 
-    // پنجره انتخاب ظاهر
-    if (showThemeDialog) {
-        AlertDialog(
-            onDismissRequest = {
-                showThemeDialog = false
-            },
-            shape = RoundedCornerShape(22.dp),
-            title = {
-                Text(
-                    "ظاهر برنامه",
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column {
-                    listOf(
-                        "system" to "پیروی از تنظیمات دستگاه",
-                        "light" to "روشن",
-                        "dark" to "تاریک"
-                    ).forEach { (value, label) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onThemeModeChange(value)
-                                }
-                                .padding(vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = themeMode == value,
-                                onClick = {
-                                    onThemeModeChange(value)
-                                }
-                            )
-
-                            Text(label)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showThemeDialog = false
-                    }
-                ) {
-                    Text("بستن")
-                }
-            }
-        )
-    }
-
     // پنجره ثبت و ویرایش ساعت
     if (showWorkDialog && !isSelectedFriday) {
         WorkHoursDialog(
@@ -1026,7 +972,7 @@ fun DashboardScreen(
 
 @Composable
 private fun HeaderAction(
-    icon: String,
+    icon: ImageVector,
     onClick: () -> Unit
 ) {
     Surface(
@@ -1037,10 +983,11 @@ private fun HeaderAction(
         color = Color.White.copy(alpha = 0.12f)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = icon,
-                color = Color.White,
-                style = MaterialTheme.typography.titleLarge
+            Icon(
+                imageVector = icon,
+                contentDescription = "تغییر حالت نمایش",
+                tint = Color.White,
+                modifier = Modifier.size(22.dp)
             )
         }
     }
@@ -1176,7 +1123,7 @@ private fun ActionButton(
 
 @Composable
 private fun BottomNavigationItem(
-    icon: String,
+    icon: ImageVector,
     title: String,
     selected: Boolean = false,
     onClick: () -> Unit
@@ -1186,16 +1133,20 @@ private fun BottomNavigationItem(
 
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(13.dp))
+            .clip(RoundedCornerShape(15.dp))
+            .background(
+                if (selected) colors.primaryContainer.copy(alpha = 0.75f)
+                else Color.Transparent
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+            .padding(horizontal = 14.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = icon,
-            color = tint,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
+        Icon(
+            imageVector = icon,
+            contentDescription = title,
+            tint = tint,
+            modifier = Modifier.size(23.dp)
         )
 
         Text(
