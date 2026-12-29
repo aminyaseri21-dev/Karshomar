@@ -1,4 +1,3 @@
-
 package com.aminyaseri21.karshomar.feature.dashboard
 
 import androidx.compose.foundation.background
@@ -15,12 +14,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,12 +30,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aminyaseri21.karshomar.core.domain.SalarySettings
 import java.text.NumberFormat
 import java.util.Locale
+
+private val SalarySettingsBlue = Color(0xFF123F80)
+private val SalarySettingsGreen = Color(0xFF16845B)
 
 @Composable
 fun SalarySettingsScreen(
@@ -50,29 +55,24 @@ fun SalarySettingsScreen(
         dailyWageText = settings.dailyWage.toString()
     }
 
-    val normalizedText = dailyWageText
-        .map { char ->
-            when (char) {
-                in '۰'..'۹' -> ('0'.code + (char - '۰')).toChar()
-                in '٠'..'٩' -> ('0'.code + (char - '٠')).toChar()
-                else -> char
-            }
+    val normalizedText = dailyWageText.map { char ->
+        when (char) {
+            in '۰'..'۹' -> ('0'.code + (char - '۰')).toChar()
+            in '٠'..'٩' -> ('0'.code + (char - '٠')).toChar()
+            else -> char
         }
-        .joinToString("")
+    }.joinToString("")
 
     val dailyWage = normalizedText.toLongOrNull() ?: 0L
-
-    val formatter = remember {
-        NumberFormat.getNumberInstance(Locale("fa", "IR"))
-    }
+    val formatter = remember { NumberFormat.getNumberInstance(Locale("fa", "IR")) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.End
     ) {
         Row(
@@ -80,134 +80,109 @@ fun SalarySettingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            OutlinedButton(onClick = onBack) {
+            TextButton(onClick = onBack) {
                 Text("بازگشت")
             }
 
-            Text(
-                text = "تنظیمات حقوق",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            )
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "مدیریت دستمزد",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-
-                Text(
-                    text = "مبلغ دستمزد یک روز کاری ۸ ساعته را وارد کن.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "دستمزد روزانه",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                OutlinedTextField(
-                    value = dailyWageText,
-                    onValueChange = { value ->
-                        if (
-                            value.all {
-                                it.isDigit() ||
-                                    it in '۰'..'۹' ||
-                                    it in '٠'..'٩'
-                            }
-                        ) {
-                            dailyWageText = value
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = {
-                        Text("دستمزد روزانه (تومان)")
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Number
-                    ),
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp)
-                )
-
-                Text(
-                    text = "دستمزد هر ساعت",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
-                Text(
-                    text = "${formatter.format(dailyWage / 8)} تومان",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    text = "تنظیمات حقوق",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.primary
                 )
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
                 Text(
-                    text = "قوانین محاسبه حقوق",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                SalarySettingInfoRow(
-                    title = "ساعت کاری روزانه",
-                    value = "۸ ساعت"
-                )
-
-                SalarySettingInfoRow(
-                    title = "مدت کار استاندارد",
-                    value = "۴۸۰ دقیقه"
-                )
-
-                SalarySettingInfoRow(
-                    title = "نرخ اضافه‌کاری",
-                    value = "برابر نرخ عادی هر ساعت"
+                    text = "مدیریت دستمزد و قوانین محاسبه",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        SalarySettingsSectionCard(
+            title = "مدیریت دستمزد",
+            subtitle = "مبلغ دستمزد یک روز کاری استاندارد را مشخص کن."
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Text(
+                        text = "مبنای محاسبه حقوق",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text = "حقوق بر اساس ساعت کار ثبت‌شده و دستمزد روزانه محاسبه می‌شود.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = dailyWageText,
+                onValueChange = { value ->
+                    if (value.all { it.isDigit() || it in '۰'..'۹' || it in '٠'..'٩' }) {
+                        dailyWageText = value
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("دستمزد روزانه (تومان)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                isError = dailyWage <= 0
+            )
+
+            if (dailyWage <= 0) {
+                Text(
+                    text = "مبلغ دستمزد باید بیشتر از صفر باشد.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = SalarySettingsGreen.copy(alpha = 0.08f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(13.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Text(
+                        text = "دستمزد هر ساعت",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "${formatter.format(dailyWage / 8)} تومان",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = SalarySettingsGreen
+                    )
+                }
+            }
+        }
+
+        SalarySettingsSectionCard(
+            title = "قوانین محاسبه حقوق",
+            subtitle = "مقادیر ثابت مورد استفاده در محاسبات کارشمار"
+        ) {
+            SalarySettingInfoRow(title = "ساعت کاری روزانه", value = "۸ ساعت")
+            SalarySettingInfoRow(title = "مدت کار استاندارد", value = "۴۸۰ دقیقه")
+            SalarySettingInfoRow(title = "نرخ اضافه‌کاری", value = "برابر نرخ عادی هر ساعت")
+        }
 
         Button(
             onClick = {
@@ -226,7 +201,8 @@ fun SalarySettingsScreen(
                 .fillMaxWidth()
                 .height(54.dp),
             enabled = dailyWage > 0,
-            shape = RoundedCornerShape(16.dp)
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = SalarySettingsBlue)
         ) {
             Text(
                 text = "ذخیره تنظیمات",
@@ -235,7 +211,41 @@ fun SalarySettingsScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun SalarySettingsSectionCard(
+    title: String,
+    subtitle: String,
+    content: @Composable () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(11.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            content()
+        }
     }
 }
 
@@ -252,9 +262,8 @@ private fun SalarySettingInfoRow(
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.SemiBold
         )
-
         Text(
             text = title,
             style = MaterialTheme.typography.bodyMedium,
