@@ -64,7 +64,9 @@ fun SalarySettingsScreen(
     }.joinToString("")
 
     val dailyWage = normalizedText.toLongOrNull() ?: 0L
-    val formatter = remember { NumberFormat.getNumberInstance(Locale("fa", "IR")) }
+    val formatter = remember {
+        NumberFormat.getNumberInstance(Locale("fa", "IR"))
+    }
 
     Column(
         modifier = Modifier
@@ -130,7 +132,9 @@ fun SalarySettingsScreen(
             OutlinedTextField(
                 value = dailyWageText,
                 onValueChange = { value ->
-                    if (value.all { it.isDigit() || it in '۰'..'۹' || it in '٠'..'٩' }) {
+                    if (value.all {
+                        it.isDigit() || it in '۰'..'۹' || it in '٠'..'٩'
+                    }) {
                         dailyWageText = value
                     }
                 },
@@ -179,9 +183,9 @@ fun SalarySettingsScreen(
             title = "قوانین محاسبه حقوق",
             subtitle = "مقادیر ثابت مورد استفاده در محاسبات کارشمار"
         ) {
-            SalarySettingInfoRow(title = "ساعت کاری روزانه", value = "۸ ساعت")
-            SalarySettingInfoRow(title = "مدت کار استاندارد", value = "۴۸۰ دقیقه")
-            SalarySettingInfoRow(title = "نرخ اضافه‌کاری", value = "برابر نرخ عادی هر ساعت")
+            SalarySettingInfoRow("ساعت کاری روزانه", "۸ ساعت")
+            SalarySettingInfoRow("مدت کار استاندارد", "۴۸۰ دقیقه")
+            SalarySettingInfoRow("نرخ اضافه‌کاری", "برابر نرخ عادی هر ساعت")
         }
 
         Button(
@@ -202,7 +206,9 @@ fun SalarySettingsScreen(
                 .height(54.dp),
             enabled = dailyWage > 0,
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = SalarySettingsBlue)
+            colors = ButtonDefaults.buttonColors(
+                containerColor = SalarySettingsBlue
+            )
         ) {
             Text(
                 text = "ذخیره تنظیمات",
@@ -224,7 +230,9 @@ private fun SalarySettingsSectionCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
