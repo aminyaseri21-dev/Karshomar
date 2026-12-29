@@ -71,7 +71,7 @@ fun DashboardScreen(
     val colors = MaterialTheme.colorScheme
     val isDark = themeMode == "dark"
 
-    val blue = if (isDark) Color(0xFF1D3554) else Color(0xFF2457A6)
+    val blue = if (isDark) Color(0xFF173B63) else Color(0xFF2457A6)
     val green = if (isDark) Color(0xFF70D5A6) else WorkGreen
     val red = if (isDark) Color(0xFFFF8995) else AbsentRed
     val orange = if (isDark) Color(0xFFFFC66D) else LeaveOrange
@@ -310,7 +310,7 @@ fun DashboardScreen(
                             title = "روز کاری",
                             value = numberFormat.format(workedDays),
                             icon = "✓",
-                            background = if (isDark) Color(0xFF174C3D) else Color(0xFFDDF5E9),
+                            background = if (isDark) Color(0xFF173F36) else Color(0xFFDDF5E9),
                             foreground = if (isDark) Color(0xFF8CE2B8) else Color(0xFF087B53),
                             modifier = Modifier.weight(1f)
                         )
@@ -319,7 +319,7 @@ fun DashboardScreen(
                             title = "غیبت",
                             value = numberFormat.format(absentDays),
                             icon = "×",
-                            background = if (isDark) Color(0xFF542D38) else Color(0xFFFFE1E6),
+                            background = if (isDark) Color(0xFF482A34) else Color(0xFFFFE1E6),
                             foreground = if (isDark) Color(0xFFFF9BA8) else Color(0xFFC52F48),
                             modifier = Modifier.weight(1f)
                         )
@@ -328,7 +328,7 @@ fun DashboardScreen(
                             title = "مرخصی",
                             value = numberFormat.format(leaveDays),
                             icon = "☂",
-                            background = if (isDark) Color(0xFF514027) else Color(0xFFFFEED3),
+                            background = if (isDark) Color(0xFF49391F) else Color(0xFFFFEED3),
                             foreground = if (isDark) Color(0xFFFFD28B) else Color(0xFFB97813),
                             modifier = Modifier.weight(1f)
                         )
@@ -562,13 +562,8 @@ fun DashboardScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "▦",
-                                color = blue,
-                                style = MaterialTheme.typography.headlineMedium
-                            )
-
                             Column(
+                                modifier = Modifier.weight(1f),
                                 horizontalAlignment = Alignment.End
                             ) {
                                 Text(
@@ -580,11 +575,17 @@ fun DashboardScreen(
                                 Text(
                                     text = "${numberFormat.format(JalaliDateUtils.getDay(selectedDate))} " +
                                         "${monthNames[JalaliDateUtils.getMonth(selectedDate) - 1]} " +
-                                        "${numberFormat.format(JalaliDateUtils.getYear(selectedDate))}",
+                                        "${JalaliDateUtils.getYear(selectedDate)}",
                                     color = colors.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
+
+                            Text(
+                                text = "▦",
+                                color = blue,
+                                style = MaterialTheme.typography.headlineMedium
+                            )
                         }
 
                         Spacer(Modifier.height(10.dp))
@@ -692,16 +693,21 @@ fun DashboardScreen(
                             }
 
                             if (selectedRecord != null) {
-                                Button(
-                                    onClick = { onDeleteRecord(selectedDate) },
+                                Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (isDark) Color(0xFF5A3038) else Color(0xFFFCE8EA),
-                                        contentColor = if (isDark) Color(0xFFFFC5CB) else Color(0xFF9D2938)
-                                    )
+                                    horizontalArrangement = Arrangement.End
                                 ) {
-                                    Text("حذف وضعیت ثبت‌شده", fontWeight = FontWeight.SemiBold)
+                                    Button(
+                                        onClick = { onDeleteRecord(selectedDate) },
+                                        shape = RoundedCornerShape(13.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (isDark) Color(0xFF572D39) else Color(0xFFFFE8EB),
+                                            contentColor = if (isDark) Color(0xFFFFC2CB) else Color(0xFFAA3044)
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 11.dp)
+                                    ) {
+                                        Text("حذف وضعیت ثبت‌شده", fontWeight = FontWeight.SemiBold)
+                                    }
                                 }
                             }
                         }
@@ -723,7 +729,7 @@ fun DashboardScreen(
                         },
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isDark) Color(0xFF214B42) else Color(0xFFE3F4EE)
+                        containerColor = if (isDark) Color(0xFF173D37) else Color(0xFFE4F4EE)
                     )
                 ) {
                     Row(
@@ -733,35 +739,35 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "▣",
-                            color = if (isDark) Color(0xFFB9E9D8) else Color(0xFF176B53),
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-
                         Column(
                             modifier = Modifier.weight(1f),
                             horizontalAlignment = Alignment.End
                         ) {
                             Text(
                                 text = "ثبت مساعده",
-                                color = if (isDark) Color(0xFFE4F7EF) else Color(0xFF174E3E),
+                                color = if (isDark) Color(0xFFE2F5ED) else Color(0xFF174E3E),
                                 fontWeight = FontWeight.ExtraBold,
                                 style = MaterialTheme.typography.titleMedium
                             )
 
                             Text(
                                 text = "ثبت مبلغ پیش‌پرداخت و تاریخ پرداخت",
-                                color = if (isDark) Color(0xFFB9D9CD) else Color(0xFF527568),
+                                color = if (isDark) Color(0xFFB0D3C8) else Color(0xFF527568),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
 
                         Text(
                             text = "＋",
-                            color = if (isDark) Color(0xFFB9E9D8) else Color(0xFF176B53),
+                            color = if (isDark) Color(0xFF8ED9BD) else Color(0xFF176B53),
                             style = MaterialTheme.typography.headlineLarge,
                             fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            text = "▣",
+                            color = if (isDark) Color(0xFF8ED9BD) else Color(0xFF176B53),
+                            style = MaterialTheme.typography.headlineMedium
                         )
                     }
                 }
@@ -772,7 +778,7 @@ fun DashboardScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(15.dp),
-                    color = if (isDark) Color(0xFF24364B) else Color(0xFFE9F0FA)
+                    color = if (isDark) Color(0xFF1B2B40) else Color(0xFFE9F0FA)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(15.dp),
@@ -1139,7 +1145,7 @@ private fun BottomNavigationItem(
                 else Color.Transparent
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp),
+            .padding(horizontal = 17.dp, vertical = 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
