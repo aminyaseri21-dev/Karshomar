@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aminyaseri21.karshomar.core.domain.SalarySettings
@@ -48,11 +49,9 @@ fun SalarySettingsScreen(
         mutableStateOf(settings.dailyWage.toString())
     }
 
-    LaunchedEffect(settings.dailyWage) {
-        dailyWageText = settings.dailyWage.toString()
-    }
+    val formatter = remember { NumberFormat.getNumberInstance(Locale("fa", "IR")) }
 
-    val normalizedText = dailyWageText.map { char ->
+    fun digitsOnly(value: String): String = value.filter { it.isDigit() }.map { char ->
         when (char) {
             in '۰'..'۹' -> ('0'.code + (char - '۰')).toChar()
             in '٠'..'٩' -> ('0'.code + (char - '٠')).toChar()
@@ -60,11 +59,11 @@ fun SalarySettingsScreen(
         }
     }.joinToString("")
 
-    val dailyWage = normalizedText.toLongOrNull() ?: 0L
-    val formatter = remember {
-        NumberFormat.getNumberInstance(Locale("fa", "IR"))
+    LaunchedEffect(settings.dailyWage) {
+        dailyWageText = if (settings.dailyWage > 0) formatter.format(settings.dailyWage) else ""
     }
 
+    val dailyWage = digitsOnly(dailyWageText).toLongOrNull() ?: 0L
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -82,12 +81,16 @@ fun SalarySettingsScreen(
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = "تنظیمات حقوق",
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.End,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = "مدیریت دستمزد و قوانین محاسبه",
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.End,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -136,10 +139,9 @@ fun SalarySettingsScreen(
             OutlinedTextField(
                 value = dailyWageText,
                 onValueChange = { value ->
-                    if (value.all {
-                        it.isDigit() || it in '۰'..'۹' || it in '٠'..'٩'
-                    }) {
-                        dailyWageText = value
+                    val digits = digitsOnly(value)
+                    dailyWageText = if (digits.isBlank()) "" else {
+                        digits.toLongOrNull()?.let { formatter.format(it) } ?: dailyWageText
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -147,6 +149,7 @@ fun SalarySettingsScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
+                supportingText = { Text("مبلغ به‌صورت سه‌رقمی جدا می‌شود؛ سال و تاریخ بدون جداکننده باقی می‌مانند.") },
                 isError = dailyWage <= 0
             )
 
