@@ -32,9 +32,9 @@ private val KarshomarLightColors = lightColorScheme(
 )
 
 private val KarshomarDarkColors = darkColorScheme(
-    primary = Color(0xFF8DB8F4),
+    primary = Color(0xFF83B4F2),
     onPrimary = Color(0xFF102D52),
-    primaryContainer = Color(0xFF24466F),
+    primaryContainer = Color(0xFF203F63),
     onPrimaryContainer = Color(0xFFE0ECFC),
     secondary = Color(0xFF75C9A8),
     onSecondary = Color(0xFF103D2E),
@@ -46,13 +46,13 @@ private val KarshomarDarkColors = darkColorScheme(
     onError = Color(0xFF581B25),
     errorContainer = Color(0xFF6B303A),
     onErrorContainer = Color(0xFFFFDCE0),
-    background = Color(0xFF101722),
+    background = Color(0xFF0D1420),
     onBackground = Color(0xFFE8EDF5),
-    surface = Color(0xFF1A2635),
+    surface = Color(0xFF172333),
     onSurface = Color(0xFFE8EDF5),
-    surfaceVariant = Color(0xFF263548),
+    surfaceVariant = Color(0xFF243448),
     onSurfaceVariant = Color(0xFFB9C5D4),
-    outline = Color(0xFF526176),
+    outline = Color(0xFF52677F),
     outlineVariant = Color(0xFF39485B)
 )
 
