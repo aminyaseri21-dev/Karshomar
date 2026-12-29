@@ -1,7 +1,7 @@
-
 package com.aminyaseri21.karshomar.feature.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -39,8 +40,8 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.End
     ) {
         Row(
@@ -50,7 +51,7 @@ fun SettingsScreen(
         ) {
             OutlinedButton(
                 onClick = onBack,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Text("بازگشت")
             }
@@ -58,20 +59,24 @@ fun SettingsScreen(
             Text(
                 text = "تنظیمات برنامه",
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
             )
         }
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer
-            )
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Text(
                     text = "تنظیمات کارشمار",
@@ -81,124 +86,123 @@ fun SettingsScreen(
                 )
 
                 Text(
-                    text = "شخصی‌سازی ظاهر و مدیریت تنظیمات برنامه",
+                    text = "ظاهر برنامه و تنظیمات مالی خود را مدیریت کن.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
+        SettingsSectionCard(title = "ظاهر برنامه") {
+            Text(
+                text = "حالت نمایش موردنظر خود را انتخاب کن.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+
+            ThemeOption(
+                title = "پیروی از تنظیمات دستگاه",
+                selected = themeMode == "system",
+                onClick = { onThemeModeChange("system") }
+            )
+
+            ThemeOption(
+                title = "روشن",
+                selected = themeMode == "light",
+                onClick = { onThemeModeChange("light") }
+            )
+
+            ThemeOption(
+                title = "تاریک",
+                selected = themeMode == "dark",
+                onClick = { onThemeModeChange("dark") }
+            )
+        }
+
+        SettingsSectionCard(title = "تنظیمات حقوق") {
+            Text(
+                text = "دستمزد روزانه و نرخ محاسبه حقوق را مدیریت کن.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Button(
+                onClick = onSalarySettingsClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
-                    text = "ظاهر برنامه",
-                    style = MaterialTheme.typography.titleMedium,
+                    text = "مدیریت دستمزد",
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = "حالت نمایش موردنظر خود را انتخاب کن.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                ThemeOption(
-                    title = "پیروی از تنظیمات دستگاه",
-                    selected = themeMode == "system",
-                    onClick = { onThemeModeChange("system") }
-                )
-
-                ThemeOption(
-                    title = "روشن",
-                    selected = themeMode == "light",
-                    onClick = { onThemeModeChange("light") }
-                )
-
-                ThemeOption(
-                    title = "تاریک",
-                    selected = themeMode == "dark",
-                    onClick = { onThemeModeChange("dark") }
                 )
             }
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
+        SettingsSectionCard(title = "درباره کارشمار") {
+            Text(
+                text = "مدیریت روزهای کاری من",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+
+            Spacer(modifier = Modifier.height(2.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "تنظیمات حقوق",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = "تعیین دستمزد روزانه و مشاهده نرخ ساعتی.",
+                    text = appVersion,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                TextButton(
-                    onClick = onSalarySettingsClick
-                ) {
-                    Text(
-                        text = "مدیریت دستمزد",
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "درباره کارشمار",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
                 )
 
                 Text(
-                    text = "مدیریت روزهای کاری من",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = "نسخه $appVersion",
+                    text = "نسخه برنامه",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun SettingsSectionCard(
+    title: String,
+    content: @Composable () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.End
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            content()
+        }
     }
 }
 
@@ -209,9 +213,20 @@ private fun ThemeOption(
     onClick: () -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+                shape = RoundedCornerShape(14.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Start
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         RadioButton(
             selected = selected,
@@ -221,7 +236,12 @@ private fun ThemeOption(
         TextButton(onClick = onClick) {
             Text(
                 text = title,
-                color = MaterialTheme.colorScheme.onSurface
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
             )
         }
     }
