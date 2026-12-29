@@ -1,4 +1,3 @@
-
 package com.aminyaseri21.karshomar.feature.dashboard
 
 import androidx.compose.foundation.background
@@ -15,10 +14,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aminyaseri21.karshomar.core.common.JalaliDateUtils
@@ -41,6 +43,11 @@ import java.text.NumberFormat
 import java.time.LocalDate
 import java.util.Locale
 
+private val FinanceBlue = Color(0xFF123F80)
+private val FinanceGreen = Color(0xFF16845B)
+private val FinanceRed = Color(0xFFC74747)
+private val FinanceOrange = Color(0xFFD98224)
+
 @Composable
 fun FinanceScreen(
     records: List<AttendanceRecord>,
@@ -52,10 +59,7 @@ fun FinanceScreen(
     onBack: () -> Unit,
     showSummaryInitially: Boolean = false
 ) {
-    var selectedDateText by remember {
-        mutableStateOf(JalaliDateUtils.format(LocalDate.now()))
-    }
-
+    var selectedDateText by remember { mutableStateOf(JalaliDateUtils.format(LocalDate.now())) }
     var amountText by remember { mutableStateOf("") }
     var noteText by remember { mutableStateOf("") }
     var editingAdvance by remember { mutableStateOf<AdvanceEntity?>(null) }
@@ -63,69 +67,39 @@ fun FinanceScreen(
     var showForm by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
 
-    val formatter = remember {
-        NumberFormat.getNumberInstance(Locale("fa", "IR"))
-    }
-
-    fun money(value: Long): String {
-        return "${formatter.format(value)} تومان"
-    }
-
-    fun parsePersianDate(value: String): LocalDate? {
-        return try {
-            val parts = value.trim().split("/")
-            if (parts.size != 3) return null
-
-            PersianDate.of(
-                parts[0].toInt(),
-                parts[1].toInt(),
-                parts[2].toInt()
-            ).toGregorian()
-        } catch (_: Exception) {
-            null
-        }
+    val formatter = remember { NumberFormat.getNumberInstance(Locale("fa", "IR")) }
+    fun money(value: Long) = "${formatter.format(value)} تومان"
+    fun parsePersianDate(value: String): LocalDate? = try {
+        val parts = value.trim().split("/")
+        if (parts.size != 3) null
+        else PersianDate.of(parts[0].toInt(), parts[1].toInt(), parts[2].toInt()).toGregorian()
+    } catch (_: Exception) {
+        null
     }
 
     val selectedDate = parsePersianDate(selectedDateText)
-
-    val filteredRecords = selectedDate?.let { date ->
-        records.filter { !it.date.isAfter(date) }
-    } ?: emptyList()
-
+    val filteredRecords = selectedDate?.let { date -> records.filter { !it.date.isAfter(date) } } ?: emptyList()
     val salary = SalaryCalculator.calculateMonth(
         records = filteredRecords,
         dailyWage = settings.dailyWage,
         overtimeMultiplier = settings.overtimeMultiplier
     )
-
     val totalAdvances = selectedDate?.let { date ->
-        advances.filter { advance ->
-            parsePersianDate(advance.date)?.let {
-                !it.isAfter(date)
-            } ?: false
-        }.sumOf { it.amount }
+        advances.filter { advance -> parsePersianDate(advance.date)?.let { !it.isAfter(date) } ?: false }
+            .sumOf { it.amount }
     } ?: 0L
-
     val netPayable = salary.totalPay - totalAdvances
-
-    val workedDays = filteredRecords.count {
-        it.status == AttendanceStatus.WORKED
-    }
-
-    val totalMinutes = filteredRecords
-        .filter { it.status == AttendanceStatus.WORKED }
-        .sumOf { it.workedMinutes }
-
-    val durationText =
-        "${formatter.format(totalMinutes / 60)} ساعت و " +
-        "${formatter.format(totalMinutes % 60)} دقیقه"
+    val workedDays = filteredRecords.count { it.status == AttendanceStatus.WORKED }
+    val totalMinutes = filteredRecords.filter { it.status == AttendanceStatus.WORKED }.sumOf { it.workedMinutes }
+    val durationText = "${formatter.format(totalMinutes / 60)} ساعت و ${formatter.format(totalMinutes % 60)} دقیقه"
+    val overtimeText = "${formatter.format(salary.overtimeMinutes / 60)} ساعت و ${formatter.format(salary.overtimeMinutes % 60)} دقیقه"
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.End
     ) {
         Row(
@@ -133,110 +107,64 @@ fun FinanceScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            TextButton(onClick = onBack) {
-                Text("بازگشت")
-            }
-
-            Text(
-                text = if (showSummaryInitially) {
-                    "خلاصه کارکرد"
-                } else {
-                    "مدیریت مالی و حقوق"
-                },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        OutlinedTextField(
-            value = selectedDateText,
-            onValueChange = { selectedDateText = it },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("محاسبه تا تاریخ شمسی") },
-            placeholder = { Text("1405/01/01") },
-            singleLine = true,
-            isError = selectedDate == null
-        )
-
-        if (selectedDate == null) {
-            Text(
-                text = "تاریخ را با قالب سال/ماه/روز وارد کنید.",
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        FinanceSummaryCard(
-            title = "حقوق محاسبه‌شده",
-            value = money(salary.totalPay)
-        )
-
-        FinanceSummaryCard(
-            title = "مجموع مساعده پرداخت‌شده",
-            value = money(totalAdvances)
-        )
-
-        FinanceSummaryCard(
-            title = "مانده حقوق",
-            value = money(netPayable),
-            emphasized = true
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = "خلاصه کارکرد تا تاریخ انتخابی",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                FinanceInfoRow(
-                    "روزهای ثبت‌شده کاری",
-                    formatter.format(workedDays)
+            TextButton(onClick = onBack) { Text("بازگشت") }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = if (showSummaryInitially) "خلاصه کارکرد" else "حقوق ماهانه",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary
                 )
-
-                FinanceInfoRow(
-                    "مجموع ساعات کارکرد",
-                    durationText
-                )
-
-                FinanceInfoRow(
-                    "اضافه‌کاری",
-                    "${formatter.format(salary.overtimeMinutes / 60)} ساعت و " +
-                        "${formatter.format(salary.overtimeMinutes % 60)} دقیقه"
-                )
-
-                FinanceInfoRow(
-                    "حقوق عادی",
-                    money(salary.regularPay)
-                )
-
-                FinanceInfoRow(
-                    "مبلغ اضافه‌کاری",
-                    money(salary.overtimePay)
+                Text(
+                    text = "محاسبه حقوق و مدیریت مساعده‌ها",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(Modifier.height(16.dp))
+        FinanceSectionCard(title = "تاریخ محاسبه", subtitle = "حقوق و کارکرد تا تاریخ انتخاب‌شده") {
+            OutlinedTextField(
+                value = selectedDateText,
+                onValueChange = { selectedDateText = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("تاریخ شمسی") },
+                placeholder = { Text("1405/01/01") },
+                singleLine = true,
+                isError = selectedDate == null
+            )
+            if (selectedDate == null) {
+                Text(
+                    "تاریخ را با قالب سال/ماه/روز وارد کنید.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
 
+        Spacer(Modifier.height(12.dp))
+        FinanceSectionCard(title = "وضعیت مالی", subtitle = "مبالغ بر اساس کارکرد ثبت‌شده محاسبه شده‌اند") {
+            FinanceSummaryCard("حقوق محاسبه‌شده", money(salary.totalPay), accent = FinanceBlue)
+            FinanceSummaryCard("مجموع مساعده پرداخت‌شده", money(totalAdvances), accent = FinanceOrange)
+            FinanceSummaryCard(
+                "مانده حقوق",
+                money(netPayable),
+                accent = if (netPayable < 0) FinanceRed else FinanceGreen,
+                emphasized = true
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+        FinanceSectionCard(title = "خلاصه کارکرد", subtitle = "آمار تجمیعی تا تاریخ انتخابی") {
+            FinanceInfoRow("روزهای ثبت‌شده کاری", formatter.format(workedDays))
+            FinanceInfoRow("مجموع ساعات کارکرد", durationText)
+            FinanceInfoRow("میزان اضافه‌کاری", overtimeText)
+            FinanceInfoRow("حقوق عادی", money(salary.regularPay))
+            FinanceInfoRow("مبلغ اضافه‌کاری", money(salary.overtimePay))
+        }
+
+        Spacer(Modifier.height(16.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -249,220 +177,168 @@ fun FinanceScreen(
                     noteText = ""
                     showForm = true
                     errorMessage = ""
-                }
-            ) {
-                Text("ثبت مساعده")
-            }
-
-            Text(
-                text = "لیست مساعده‌ها",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
+                },
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = FinanceBlue)
+            ) { Text("＋ ثبت مساعده") }
+            Text("مساعده‌ها", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(Modifier.height(8.dp))
 
         if (advances.isEmpty()) {
-            Text(
-                text = "هنوز مساعده‌ای ثبت نشده است.",
-                modifier = Modifier.padding(vertical = 16.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Text(
+                    "هنوز مساعده‌ای ثبت نشده است.",
+                    modifier = Modifier.fillMaxWidth().padding(20.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         } else {
             advances.forEach { advance ->
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    )
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp)
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Text(
-                            text = money(advance.amount),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-
-                        Text(
-                            text = "تاریخ: ${advance.date}",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-
-                        if (advance.note.isNotBlank()) {
-                            Text(
-                                text = advance.note,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            TextButton(
-                                onClick = {
-                                    editingAdvance = advance
-                                    amountText = advance.amount.toString()
-                                    noteText = advance.note
-                                    selectedDateText = advance.date
-                                    showForm = true
-                                    errorMessage = ""
-                                }
-                            ) {
-                                Text("ویرایش")
-                            }
-
-                            TextButton(
-                                onClick = {
-                                    deletingAdvance = advance
-                                }
-                            ) {
-                                Text(
-                                    "حذف",
-                                    color = MaterialTheme.colorScheme.error
-                                )
+                        Text(money(advance.amount), fontWeight = FontWeight.Bold, color = FinanceBlue)
+                        Text("تاریخ: ${advance.date}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (advance.note.isNotBlank()) Text(advance.note, style = MaterialTheme.typography.bodyMedium)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                            TextButton(onClick = {
+                                editingAdvance = advance
+                                amountText = advance.amount.toString()
+                                noteText = advance.note
+                                selectedDateText = advance.date
+                                showForm = true
+                                errorMessage = ""
+                            }) { Text("ویرایش") }
+                            TextButton(onClick = { deletingAdvance = advance }) {
+                                Text("حذف", color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
                 }
             }
         }
+        Spacer(Modifier.height(18.dp))
     }
 
     if (showForm) {
         AlertDialog(
             onDismissRequest = { showForm = false },
+            shape = RoundedCornerShape(22.dp),
             title = {
                 Text(
-                    if (editingAdvance == null) {
-                        "ثبت مساعده جدید"
-                    } else {
-                        "ویرایش مساعده"
-                    }
+                    if (editingAdvance == null) "ثبت مساعده جدید" else "ویرایش مساعده",
+                    fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState())
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     OutlinedTextField(
                         value = amountText,
-                        onValueChange = {
-                            amountText = it.filter(Char::isDigit)
-                        },
+                        onValueChange = { amountText = it.filter(Char::isDigit) },
+                        modifier = Modifier.fillMaxWidth(),
                         label = { Text("مبلغ به تومان") },
                         singleLine = true
                     )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
                     OutlinedTextField(
                         value = selectedDateText,
-                        onValueChange = {
-                            selectedDateText = it
-                        },
+                        onValueChange = { selectedDateText = it },
+                        modifier = Modifier.fillMaxWidth(),
                         label = { Text("تاریخ شمسی") },
                         placeholder = { Text("1405/01/01") },
                         singleLine = true,
                         isError = parsePersianDate(selectedDateText) == null
                     )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
                     OutlinedTextField(
                         value = noteText,
                         onValueChange = { noteText = it },
+                        modifier = Modifier.fillMaxWidth(),
                         label = { Text("توضیحات (اختیاری)") },
                         minLines = 2
                     )
-
                     if (errorMessage.isNotBlank()) {
-                        Text(
-                            text = errorMessage,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                        Text(errorMessage, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         val amount = amountText.toLongOrNull()
                         val validDate = parsePersianDate(selectedDateText)
-
-                        if (amount == null || amount <= 0) {
-                            errorMessage = "مبلغ معتبر وارد کنید."
-                        } else if (validDate == null) {
-                            errorMessage = "تاریخ شمسی معتبر وارد کنید."
-                        } else {
-                            val date = JalaliDateUtils.format(validDate)
-
-                            if (editingAdvance == null) {
-                                onAddAdvance(
-                                    amount,
-                                    date,
-                                    noteText.trim()
-                                )
-                            } else {
-                                onUpdateAdvance(
-                                    editingAdvance!!.id,
-                                    amount,
-                                    date,
-                                    noteText.trim()
-                                )
+                        when {
+                            amount == null || amount <= 0 -> errorMessage = "مبلغ معتبر وارد کنید."
+                            validDate == null -> errorMessage = "تاریخ شمسی معتبر وارد کنید."
+                            else -> {
+                                val date = JalaliDateUtils.format(validDate)
+                                val current = editingAdvance
+                                if (current == null) onAddAdvance(amount, date, noteText.trim())
+                                else onUpdateAdvance(current.id, amount, date, noteText.trim())
+                                showForm = false
+                                editingAdvance = null
                             }
-
-                            showForm = false
-                            editingAdvance = null
                         }
-                    }
-                ) {
-                    Text("ذخیره")
-                }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = FinanceBlue)
+                ) { Text("ذخیره") }
             },
-            dismissButton = {
-                TextButton(onClick = { showForm = false }) {
-                    Text("انصراف")
-                }
-            }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text("انصراف") } }
         )
     }
 
     deletingAdvance?.let { advance ->
         AlertDialog(
             onDismissRequest = { deletingAdvance = null },
-            title = { Text("حذف مساعده") },
-            text = {
-                Text("آیا از حذف این مساعده اطمینان دارید؟")
-            },
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("حذف مساعده", fontWeight = FontWeight.Bold) },
+            text = { Text("آیا از حذف این مساعده اطمینان دارید؟") },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDeleteAdvance(advance.id)
-                        deletingAdvance = null
-                    }
-                ) {
-                    Text(
-                        "حذف",
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
+                TextButton(onClick = {
+                    onDeleteAdvance(advance.id)
+                    deletingAdvance = null
+                }) { Text("حذف", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = {
-                TextButton(
-                    onClick = { deletingAdvance = null }
-                ) {
-                    Text("انصراف")
-                }
-            }
+            dismissButton = { TextButton(onClick = { deletingAdvance = null }) { Text("انصراف") } }
         )
+    }
+}
+
+@Composable
+private fun FinanceSectionCard(
+    title: String,
+    subtitle: String,
+    content: @Composable () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            content()
+        }
     }
 }
 
@@ -470,68 +346,43 @@ fun FinanceScreen(
 private fun FinanceSummaryCard(
     title: String,
     value: String,
+    accent: Color,
     emphasized: Boolean = false
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (emphasized) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surface
-            }
-        )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = if (emphasized) MaterialTheme.colorScheme.primaryContainer else accent.copy(alpha = 0.08f)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = title,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall
+                title,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
             Text(
-                text = value,
-                color = if (emphasized) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
+                value,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.ExtraBold,
+                color = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer else accent
             )
         }
     }
 }
 
 @Composable
-private fun FinanceInfoRow(
-    title: String,
-    value: String
-) {
+private fun FinanceInfoRow(title: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium
-        )
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.width(8.dp))
+        Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
