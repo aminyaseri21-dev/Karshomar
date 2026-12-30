@@ -1,10 +1,7 @@
 package com.aminyaseri21.karshomar.feature.dashboard
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,10 +14,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -28,9 +25,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.aminyaseri21.karshomar.core.common.JalaliDateUtils
@@ -104,70 +97,47 @@ fun FinanceScreen(
     val durationText = "${formatter.format(totalMinutes / 60)} ساعت و ${formatter.format(totalMinutes % 60)} دقیقه"
     val overtimeText = "${formatter.format(overtimeMinutes / 60)} ساعت و ${formatter.format(overtimeMinutes % 60)} دقیقه"
 
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.End
+        horizontalAlignment = Alignment.Start
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 68.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxWidth()
-                    .padding(start = 116.dp),
-                horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.Start
             ) {
                 Text(
-                    "محاسبه حقوق",
+                    text = "محاسبه حقوق",
                     modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Start
                 )
                 Text(
-                    "محاسبه حقوق و مدیریت مساعده‌ها",
+                    text = "محاسبه حقوق و مدیریت مساعده‌ها",
                     modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Start
                 )
             }
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .clickable(onClick = onBack),
-                shape = RoundedCornerShape(15.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                tonalElevation = 1.dp
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        "بازگشت",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        "←",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            Button(
+                onClick = onBack,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            ) { Text("بازگشت   ←", fontWeight = FontWeight.SemiBold) }
         }
 
         Spacer(Modifier.height(8.dp))
@@ -177,7 +147,6 @@ fun FinanceScreen(
                 onValueChange = { selectedDateText = it; salaryResult = null },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("تاریخ شمسی") },
-                textStyle = TextStyle(textAlign = TextAlign.End),
                 placeholder = { Text("1405/01/01") },
                 singleLine = true,
                 isError = selectedDate == null
@@ -186,9 +155,7 @@ fun FinanceScreen(
                 Text(
                     "تاریخ را با قالب سال/ماه/روز وارد کنید.",
                     color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
         }
@@ -386,7 +353,6 @@ fun FinanceScreen(
             dismissButton = { TextButton(onClick = { deletingAdvance = null }) { Text("انصراف") } }
         )
     }
-    }
 }
 
 @Composable
@@ -403,7 +369,7 @@ private fun FinanceSectionCard(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
-            horizontalAlignment = Alignment.End,
+            horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
@@ -411,14 +377,14 @@ private fun FinanceSectionCard(
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.End
+                textAlign = TextAlign.Start
             )
             Text(
                 subtitle,
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End
+                textAlign = TextAlign.Start
             )
             content()
         }
@@ -439,7 +405,7 @@ private fun FinanceSummaryCard(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
-            horizontalAlignment = Alignment.End,
+            horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
@@ -448,7 +414,7 @@ private fun FinanceSummaryCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer
                 else MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End
+                textAlign = TextAlign.Start
             )
             Text(
                 value,
@@ -456,7 +422,7 @@ private fun FinanceSummaryCard(
                 fontWeight = FontWeight.ExtraBold,
                 color = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer else accent,
                 modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.End
+                textAlign = TextAlign.Start
             )
         }
     }
