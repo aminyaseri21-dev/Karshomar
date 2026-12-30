@@ -56,5 +56,6 @@ dependencies {
     implementation(project(":feature:calendar"))
     implementation(project(":feature:salary"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:reports"))
     
 }
