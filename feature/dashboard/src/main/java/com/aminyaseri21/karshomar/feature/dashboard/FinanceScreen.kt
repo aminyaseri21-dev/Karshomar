@@ -85,7 +85,9 @@ fun FinanceScreen(
     }
 
     val selectedDate = parsePersianDate(selectedDateText)
-    val filteredRecords = selectedDate?.let { date -> records.filter { !it.date.isAfter(date) } } ?: emptyList()
+    // تمام روزهای کاری ثبت‌شده باید در محاسبه حقوق لحاظ شوند؛ حتی اگر تاریخ آن‌ها امروز یا بعد از تاریخ انتخابی باشد.
+    // فیلد تاریخ همچنان برای محدود کردن مساعده‌ها استفاده می‌شود و به منطق کارکرد دست نمی‌زند.
+    val filteredRecords = records
     val totalAdvances = selectedDate?.let { date ->
         advances.filter { advance -> parsePersianDate(advance.date)?.let { !it.isAfter(date) } ?: false }
             .sumOf { it.amount }
@@ -103,33 +105,13 @@ fun FinanceScreen(
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.Start
+        horizontalAlignment = Alignment.End
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.Start
-            ) {
-                Text(
-                    text = "محاسبه حقوق",
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Start
-                )
-                Text(
-                    text = "محاسبه حقوق و مدیریت مساعده‌ها",
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Start
-                )
-            }
             Button(
                 onClick = onBack,
                 shape = RoundedCornerShape(12.dp),
@@ -137,7 +119,27 @@ fun FinanceScreen(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            ) { Text("بازگشت   ←", fontWeight = FontWeight.SemiBold) }
+            ) { Text("بازگشت", fontWeight = FontWeight.SemiBold) }
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(
+                    text = "محاسبه حقوق",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.End
+                )
+                Text(
+                    text = "محاسبه حقوق و مدیریت مساعده‌ها",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End
+                )
+            }
         }
 
         Spacer(Modifier.height(8.dp))
@@ -369,7 +371,7 @@ private fun FinanceSectionCard(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
-            horizontalAlignment = Alignment.Start,
+            horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
@@ -377,14 +379,14 @@ private fun FinanceSectionCard(
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Start
+                textAlign = TextAlign.End
             )
             Text(
                 subtitle,
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Start
+                textAlign = TextAlign.End
             )
             content()
         }
@@ -405,7 +407,7 @@ private fun FinanceSummaryCard(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
-            horizontalAlignment = Alignment.Start,
+            horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
@@ -414,7 +416,7 @@ private fun FinanceSummaryCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer
                 else MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Start
+                textAlign = TextAlign.End
             )
             Text(
                 value,
@@ -422,7 +424,7 @@ private fun FinanceSummaryCard(
                 fontWeight = FontWeight.ExtraBold,
                 color = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer else accent,
                 modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Start
+                textAlign = TextAlign.End
             )
         }
     }
