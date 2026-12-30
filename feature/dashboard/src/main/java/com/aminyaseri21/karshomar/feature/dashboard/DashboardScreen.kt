@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LightMode
@@ -127,9 +128,13 @@ fun DashboardScreen(
         it.status == AttendanceStatus.ABSENT
     }
 
-    val overtimeMinutes = monthRecords
+    val leaveDays = monthRecords.count {
+        it.status == AttendanceStatus.LEAVE
+    }
+
+    val totalMinutes = monthRecords
         .filter { it.status == AttendanceStatus.WORKED }
-        .sumOf { (it.workedMinutes - 480).coerceAtLeast(0) }
+        .sumOf { it.workedMinutes }
 
     val numberFormat = remember {
         NumberFormat.getNumberInstance(Locale("fa", "IR"))
@@ -321,9 +326,9 @@ fun DashboardScreen(
                         )
 
                         DashboardStatCard(
-                            title = "اضافه‌کاری",
-                            value = formatDuration(overtimeMinutes),
-                            icon = "◷",
+                            title = "مرخصی",
+                            value = numberFormat.format(leaveDays),
+                            icon = "☂",
                             background = if (isDark) Color(0xFF49391F) else Color(0xFFFFEED3),
                             foreground = if (isDark) Color(0xFFFFD28B) else Color(0xFFB97813),
                             modifier = Modifier.weight(1f)
@@ -477,6 +482,10 @@ fun DashboardScreen(
                                                 if (isDark) Color(0xFF542D38)
                                                 else Color(0xFFFFE1E6)
 
+                                            record?.status == AttendanceStatus.LEAVE ->
+                                                if (isDark) Color(0xFF514027)
+                                                else Color(0xFFFFEED3)
+
                                             record?.status == AttendanceStatus.HOLIDAY ->
                                                 if (isDark) Color(0xFF393052)
                                                 else Color(0xFFEDE7FF)
@@ -529,6 +538,7 @@ fun DashboardScreen(
                         ) {
                             CalendarLegend(green, "روز کاری")
                             CalendarLegend(red, "غیبت")
+                            CalendarLegend(orange, "مرخصی")
                             CalendarLegend(purple, "تعطیل")
                         }
                     }
@@ -592,7 +602,7 @@ fun DashboardScreen(
                                         AttendanceStatus.WORKED ->
                                             "✓ کارکرد ثبت شده: ${formatDuration(selectedRecord.workedMinutes)}"
                                         AttendanceStatus.ABSENT -> "✕ وضعیت فعلی: غیبت"
-                                        AttendanceStatus.LEAVE -> "وضعیت ثبت‌شده"
+                                        AttendanceStatus.LEAVE -> "مرخصی ثبت شده"
                                         AttendanceStatus.HOLIDAY -> "تعطیلی ثبت شده"
                                     },
                                     modifier = Modifier.padding(10.dp),
@@ -633,19 +643,24 @@ fun DashboardScreen(
                                 }
 
                                 ActionButton(
-                                    title = "ثبت اضافه‌کاری",
+                                    title = if (selectedRecord?.status == AttendanceStatus.WORKED) {
+                                        "ویرایش ساعت"
+                                    } else {
+                                        "ثبت ساعت"
+                                    },
                                     icon = "◷",
                                     background = blue,
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    editingRecord = true
+                                    editingRecord =
+                                        selectedRecord?.status == AttendanceStatus.WORKED
                                     showWorkDialog = true
                                 }
                             }
 
                             Spacer(Modifier.height(8.dp))
 
-                            // غیبت و تعطیلی
+                            // غیبت و مرخصی و تعطیلی
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -657,6 +672,15 @@ fun DashboardScreen(
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     onSaveStatus(selectedDate, AttendanceStatus.ABSENT)
+                                }
+
+                                ActionButton(
+                                    title = "مرخصی",
+                                    icon = "☂",
+                                    background = orange,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    onSaveStatus(selectedDate, AttendanceStatus.LEAVE)
                                 }
 
                                 ActionButton(
@@ -816,6 +840,11 @@ fun DashboardScreen(
                     onClick = onSalaryClick
                 )
                 BottomNavigationItem(
+                    icon = Icons.Outlined.Assessment,
+                    title = "گزارشات",
+                    onClick = onReportsClick
+                )
+                BottomNavigationItem(
                     icon = Icons.Outlined.Settings,
                     title = "تنظیمات",
                     onClick = onSettingsClick
@@ -928,13 +957,15 @@ fun DashboardScreen(
     if (showWorkDialog && !isSelectedFriday) {
         WorkHoursDialog(
             initialMinutes = if (editingRecord) {
-                ((selectedRecord?.workedMinutes ?: 480) - 480).coerceAtLeast(0)
+                selectedRecord?.workedMinutes ?: 480
             } else {
-                0
+                480
             },
-            title = "ثبت اضافه‌کاری",
-            description = "مدت زمان اضافه‌کاری این روز را وارد کنید.",
-            allowZero = true,
+            title = if (editingRecord) {
+                "ویرایش ساعات کار"
+            } else {
+                "ثبت ساعات کار"
+            },
             onDismiss = {
                 showWorkDialog = false
                 editingRecord = false
@@ -942,7 +973,7 @@ fun DashboardScreen(
             onConfirm = { hours, minutes ->
                 onSaveWorkDay(
                     selectedDate,
-                    480 + hours * 60 + minutes
+                    hours * 60 + minutes
                 )
                 showWorkDialog = false
                 editingRecord = false
@@ -1145,9 +1176,7 @@ private fun WorkHoursDialog(
     initialMinutes: Int,
     title: String,
     onDismiss: () -> Unit,
-    onConfirm: (Int, Int) -> Unit,
-    description: String = "مدت زمان کارکرد را وارد کنید.",
-    allowZero: Boolean = false
+    onConfirm: (Int, Int) -> Unit
 ) {
     var hours by remember(initialMinutes) {
         mutableIntStateOf(initialMinutes / 60)
@@ -1171,7 +1200,7 @@ private fun WorkHoursDialog(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    description,
+                    "مدت زمان کارکرد را وارد کنید.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
@@ -1200,13 +1229,13 @@ private fun WorkHoursDialog(
             Button(
                 onClick = {
                     if (
-                        (allowZero || hours * 60 + minutes > 0) &&
+                        hours * 60 + minutes > 0 &&
                         !(hours == 24 && minutes > 0)
                     ) {
                         onConfirm(hours, minutes)
                     }
                 },
-                enabled = (allowZero || hours * 60 + minutes > 0) &&
+                enabled = hours * 60 + minutes > 0 &&
                     !(hours == 24 && minutes > 0),
                 shape = RoundedCornerShape(12.dp)
             ) {
