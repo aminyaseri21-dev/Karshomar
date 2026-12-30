@@ -38,9 +38,30 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
-        horizontalAlignment = Alignment.End
+        horizontalAlignment = Alignment.Start
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.Start
+            ) {
+                Text(
+                    "تنظیمات",
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    "مدیریت و شخصی‌سازی کارشمار",
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Start,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(12.dp))
             Button(
                 onClick = onBack,
                 shape = RoundedCornerShape(13.dp),
@@ -49,13 +70,6 @@ fun SettingsScreen(
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             ) { Text("بازگشت", fontWeight = FontWeight.SemiBold) }
-            Spacer(Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.End) {
-                Text("تنظیمات", style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onBackground)
-                Text("مدیریت و شخصی‌سازی کارشمار", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
         }
 
         Surface(
@@ -64,19 +78,19 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.primaryContainer
         ) {
             Column(Modifier.fillMaxWidth().padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.End) {
+                verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.Start) {
                 Text("کارشمار", style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text("همه تنظیمات موردنیاز مدیریت کارکرد و دستمزد در یک مکان.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer, textAlign = TextAlign.End)
+                    color = MaterialTheme.colorScheme.onPrimaryContainer, textAlign = TextAlign.Start)
             }
         }
 
         SettingsSectionCard(title = "تنظیمات حقوق") {
             Text("دستمزد روزانه و قوانین محاسبه حقوق را مدیریت کنید.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start)
             Button(onClick = onSalarySettingsClick, modifier = Modifier.fillMaxWidth().height(54.dp),
                 shape = RoundedCornerShape(15.dp)) {
                 Text("مدیریت دستمزد", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -86,11 +100,11 @@ fun SettingsScreen(
         SettingsSectionCard(title = "درباره کارشمار") {
             Text("کارشمار؛ مدیریت ساده و دقیق روزهای کاری",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start)
             Surface(shape = RoundedCornerShape(13.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                 Text("developed by Amin", modifier = Modifier.fillMaxWidth().padding(14.dp),
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer, textAlign = TextAlign.End)
+                    color = MaterialTheme.colorScheme.onPrimaryContainer, textAlign = TextAlign.Start)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(appVersion, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
@@ -109,7 +123,7 @@ private fun SettingsSectionCard(title: String, content: @Composable () -> Unit) 
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
         Column(Modifier.fillMaxWidth().padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(13.dp), horizontalAlignment = Alignment.End) {
+            verticalArrangement = Arrangement.spacedBy(13.dp), horizontalAlignment = Alignment.Start) {
             Text(title, style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
             content()
