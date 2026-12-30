@@ -695,7 +695,8 @@ fun DashboardScreen(
                             if (selectedRecord != null) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Button(
                                         onClick = { onDeleteRecord(selectedDate) },
