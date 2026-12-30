@@ -3,6 +3,7 @@ package com.aminyaseri21.karshomar
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -84,6 +85,16 @@ class MainActivity : ComponentActivity() {
                     val advances by advanceVm.advances.collectAsState()
 
                     var page by remember { mutableStateOf("home") }
+
+                    // دکمه بازگشت سیستم دقیقاً مطابق مسیر بازگشت داخل صفحات عمل می‌کند.
+                    // در صفحه اصلی، رویداد مصرف می‌شود تا برنامه ناخواسته بسته نشود.
+                    BackHandler(enabled = true) {
+                        page = when (page) {
+                            "salarySettings" -> "settings"
+                            "settings", "salary", "reports" -> "home"
+                            else -> "home"
+                        }
+                    }
 
                     when (page) {
                         "settings" -> SettingsScreen(
