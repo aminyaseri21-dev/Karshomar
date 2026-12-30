@@ -694,11 +694,12 @@ fun DashboardScreen(
 
                             if (selectedRecord != null) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Button(
+                                        modifier = Modifier.widthIn(min = 190.dp),
                                         onClick = { onDeleteRecord(selectedDate) },
                                         shape = RoundedCornerShape(13.dp),
                                         colors = ButtonDefaults.buttonColors(
