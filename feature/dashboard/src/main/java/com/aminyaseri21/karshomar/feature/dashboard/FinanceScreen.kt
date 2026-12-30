@@ -103,27 +103,27 @@ fun FinanceScreen(
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.End
+        horizontalAlignment = Alignment.Start
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(horizontalAlignment = Alignment.End) {
+            Column(horizontalAlignment = Alignment.Start) {
                 Text(
                     text = "محاسبه حقوق",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.End,
+                    textAlign = TextAlign.Start,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
                     text = "محاسبه حقوق و مدیریت مساعده‌ها",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End,
+                    textAlign = TextAlign.Start,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -241,7 +241,7 @@ fun FinanceScreen(
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        horizontalAlignment = Alignment.End,
+                        horizontalAlignment = Alignment.Start,
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Text(money(advance.amount), fontWeight = FontWeight.Bold, color = financeBlue)
@@ -366,7 +366,7 @@ private fun FinanceSectionCard(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
-            horizontalAlignment = Alignment.End,
+            horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
@@ -390,19 +390,24 @@ private fun FinanceSummaryCard(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
-            horizontalAlignment = Alignment.End,
+            horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 title,
+                modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Start
             )
             Text(
                 value,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold,
-                color = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer else accent
+                color = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer else accent,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Start
             )
         }
     }
@@ -420,7 +425,7 @@ private fun FinanceInfoRow(title: String, value: String) {
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End
+            textAlign = TextAlign.Start
         )
         Spacer(Modifier.width(8.dp))
         Text(
@@ -428,7 +433,7 @@ private fun FinanceInfoRow(title: String, value: String) {
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Start
+            textAlign = TextAlign.End
         )
     }
 }
