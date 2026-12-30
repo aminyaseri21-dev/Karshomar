@@ -27,6 +27,7 @@ import com.aminyaseri21.karshomar.feature.dashboard.DashboardScreen
 import com.aminyaseri21.karshomar.feature.dashboard.FinanceScreen
 import com.aminyaseri21.karshomar.feature.dashboard.SalarySettingsScreen
 import com.aminyaseri21.karshomar.feature.settings.SettingsScreen
+import com.aminyaseri21.karshomar.feature.reports.ReportsScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -103,6 +104,14 @@ class MainActivity : ComponentActivity() {
                             }
                         )
 
+                        "reports" -> ReportsScreen(
+                            records = records,
+                            settings = settings,
+                            onBack = {
+                                page = "home"
+                            }
+                        )
+
                         "salary" -> FinanceScreen(
                             records = records,
                             settings = settings,
@@ -125,6 +134,9 @@ class MainActivity : ComponentActivity() {
                             },
                             onSalaryClick = {
                                 page = "salary"
+                            },
+                            onReportsClick = {
+                                page = "reports"
                             },
                             onAddAdvance = advanceVm::addAdvance,
                             themeMode = themeMode,
