@@ -1,10 +1,13 @@
 package com.aminyaseri21.karshomar.core.designsystem
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 
 private val KarshomarLightColors = lightColorScheme(
     primary = Color(0xFF2457A6),
@@ -61,8 +64,14 @@ fun KarshomarAppTheme(
     darkTheme: Boolean,
     content: @Composable () -> Unit
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) KarshomarDarkColors else KarshomarLightColors,
-        content = content
-    )
+    val colors = if (darkTheme) KarshomarDarkColors else KarshomarLightColors
+    MaterialTheme(colorScheme = colors) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = colors.background,
+            contentColor = colors.onBackground
+        ) {
+            content()
+        }
+    }
 }
