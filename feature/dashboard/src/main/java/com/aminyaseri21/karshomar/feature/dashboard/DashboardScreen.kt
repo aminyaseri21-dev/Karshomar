@@ -179,7 +179,7 @@ fun DashboardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        blue,
+                        if (isDark) Color(0xFF19334F) else blue,
                         RoundedCornerShape(
                             bottomStart = 30.dp,
                             bottomEnd = 30.dp
@@ -216,7 +216,7 @@ fun DashboardScreen(
                             Spacer(Modifier.width(10.dp))
 
                             Column(
-                                horizontalAlignment = Alignment.End
+                                horizontalAlignment = Alignment.Start
                             ) {
                                 Text(
                                     text = "کارشمار",
@@ -564,7 +564,7 @@ fun DashboardScreen(
                         ) {
                             Column(
                                 modifier = Modifier.weight(1f),
-                                horizontalAlignment = Alignment.End
+                                horizontalAlignment = Alignment.Start
                             ) {
                                 Text(
                                     text = "ثبت وضعیت روز",
@@ -729,7 +729,7 @@ fun DashboardScreen(
                         },
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isDark) Color(0xFF173D37) else Color(0xFFE4F4EE)
+                        containerColor = if (isDark) Color(0xFF173B34) else Color(0xFFE4F4EE)
                     )
                 ) {
                     Row(
@@ -741,7 +741,7 @@ fun DashboardScreen(
                     ) {
                         Column(
                             modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.End
+                            horizontalAlignment = Alignment.Start
                         ) {
                             Text(
                                 text = "ثبت مساعده",
@@ -778,14 +778,14 @@ fun DashboardScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(15.dp),
-                    color = if (isDark) Color(0xFF1B2B40) else Color(0xFFE9F0FA)
+                    color = if (isDark) Color(0xFF1D2D42) else Color(0xFFE9F0FA)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(15.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(horizontalAlignment = Alignment.End) {
+                        Column(horizontalAlignment = Alignment.Start) {
                             Text(
                                 text = "مجموع کارکرد این ماه",
                                 color = colors.onSurfaceVariant,
