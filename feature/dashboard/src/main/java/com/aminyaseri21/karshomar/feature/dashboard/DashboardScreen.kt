@@ -127,13 +127,9 @@ fun DashboardScreen(
         it.status == AttendanceStatus.ABSENT
     }
 
-    val leaveDays = monthRecords.count {
-        it.status == AttendanceStatus.LEAVE
-    }
-
-    val totalMinutes = monthRecords
+    val overtimeMinutes = monthRecords
         .filter { it.status == AttendanceStatus.WORKED }
-        .sumOf { it.workedMinutes }
+        .sumOf { (it.workedMinutes - 480).coerceAtLeast(0) }
 
     val numberFormat = remember {
         NumberFormat.getNumberInstance(Locale("fa", "IR"))
@@ -325,9 +321,9 @@ fun DashboardScreen(
                         )
 
                         DashboardStatCard(
-                            title = "مرخصی",
-                            value = numberFormat.format(leaveDays),
-                            icon = "☂",
+                            title = "اضافه‌کاری",
+                            value = formatDuration(overtimeMinutes),
+                            icon = "◷",
                             background = if (isDark) Color(0xFF49391F) else Color(0xFFFFEED3),
                             foreground = if (isDark) Color(0xFFFFD28B) else Color(0xFFB97813),
                             modifier = Modifier.weight(1f)
@@ -481,10 +477,6 @@ fun DashboardScreen(
                                                 if (isDark) Color(0xFF542D38)
                                                 else Color(0xFFFFE1E6)
 
-                                            record?.status == AttendanceStatus.LEAVE ->
-                                                if (isDark) Color(0xFF514027)
-                                                else Color(0xFFFFEED3)
-
                                             record?.status == AttendanceStatus.HOLIDAY ->
                                                 if (isDark) Color(0xFF393052)
                                                 else Color(0xFFEDE7FF)
@@ -537,7 +529,6 @@ fun DashboardScreen(
                         ) {
                             CalendarLegend(green, "روز کاری")
                             CalendarLegend(red, "غیبت")
-                            CalendarLegend(orange, "مرخصی")
                             CalendarLegend(purple, "تعطیل")
                         }
                     }
@@ -601,7 +592,7 @@ fun DashboardScreen(
                                         AttendanceStatus.WORKED ->
                                             "✓ کارکرد ثبت شده: ${formatDuration(selectedRecord.workedMinutes)}"
                                         AttendanceStatus.ABSENT -> "✕ وضعیت فعلی: غیبت"
-                                        AttendanceStatus.LEAVE -> "مرخصی ثبت شده"
+                                        AttendanceStatus.LEAVE -> "وضعیت ثبت‌شده"
                                         AttendanceStatus.HOLIDAY -> "تعطیلی ثبت شده"
                                     },
                                     modifier = Modifier.padding(10.dp),
@@ -642,24 +633,19 @@ fun DashboardScreen(
                                 }
 
                                 ActionButton(
-                                    title = if (selectedRecord?.status == AttendanceStatus.WORKED) {
-                                        "ویرایش ساعت"
-                                    } else {
-                                        "ثبت ساعت"
-                                    },
+                                    title = "ثبت اضافه‌کاری",
                                     icon = "◷",
                                     background = blue,
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    editingRecord =
-                                        selectedRecord?.status == AttendanceStatus.WORKED
+                                    editingRecord = true
                                     showWorkDialog = true
                                 }
                             }
 
                             Spacer(Modifier.height(8.dp))
 
-                            // غیبت و مرخصی و تعطیلی
+                            // غیبت و تعطیلی
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -674,15 +660,6 @@ fun DashboardScreen(
                                 }
 
                                 ActionButton(
-                                    title = "مرخصی",
-                                    icon = "☂",
-                                    background = orange,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    onSaveStatus(selectedDate, AttendanceStatus.LEAVE)
-                                }
-
-                                ActionButton(
                                     title = "تعطیل",
                                     icon = "✦",
                                     background = purple,
@@ -694,12 +671,11 @@ fun DashboardScreen(
 
                             if (selectedRecord != null) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                    modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Button(
-                                        modifier = Modifier.widthIn(min = 190.dp),
                                         onClick = { onDeleteRecord(selectedDate) },
                                         shape = RoundedCornerShape(13.dp),
                                         colors = ButtonDefaults.buttonColors(
@@ -952,15 +928,13 @@ fun DashboardScreen(
     if (showWorkDialog && !isSelectedFriday) {
         WorkHoursDialog(
             initialMinutes = if (editingRecord) {
-                selectedRecord?.workedMinutes ?: 480
+                ((selectedRecord?.workedMinutes ?: 480) - 480).coerceAtLeast(0)
             } else {
-                480
+                0
             },
-            title = if (editingRecord) {
-                "ویرایش ساعات کار"
-            } else {
-                "ثبت ساعات کار"
-            },
+            title = "ثبت اضافه‌کاری",
+            description = "مدت زمان اضافه‌کاری این روز را وارد کنید.",
+            allowZero = true,
             onDismiss = {
                 showWorkDialog = false
                 editingRecord = false
@@ -968,7 +942,7 @@ fun DashboardScreen(
             onConfirm = { hours, minutes ->
                 onSaveWorkDay(
                     selectedDate,
-                    hours * 60 + minutes
+                    480 + hours * 60 + minutes
                 )
                 showWorkDialog = false
                 editingRecord = false
@@ -1171,7 +1145,9 @@ private fun WorkHoursDialog(
     initialMinutes: Int,
     title: String,
     onDismiss: () -> Unit,
-    onConfirm: (Int, Int) -> Unit
+    onConfirm: (Int, Int) -> Unit,
+    description: String = "مدت زمان کارکرد را وارد کنید.",
+    allowZero: Boolean = false
 ) {
     var hours by remember(initialMinutes) {
         mutableIntStateOf(initialMinutes / 60)
@@ -1195,7 +1171,7 @@ private fun WorkHoursDialog(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    "مدت زمان کارکرد را وارد کنید.",
+                    description,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
@@ -1224,13 +1200,13 @@ private fun WorkHoursDialog(
             Button(
                 onClick = {
                     if (
-                        hours * 60 + minutes > 0 &&
+                        (allowZero || hours * 60 + minutes > 0) &&
                         !(hours == 24 && minutes > 0)
                     ) {
                         onConfirm(hours, minutes)
                     }
                 },
-                enabled = hours * 60 + minutes > 0 &&
+                enabled = (allowZero || hours * 60 + minutes > 0) &&
                     !(hours == 24 && minutes > 0),
                 shape = RoundedCornerShape(12.dp)
             ) {
