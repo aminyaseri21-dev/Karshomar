@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
@@ -45,10 +43,7 @@ fun SalarySettingsScreen(
     onSave: (SalarySettings) -> Unit,
     onBack: () -> Unit
 ) {
-    var dailyWageText by remember {
-        mutableStateOf(settings.dailyWage.toString())
-    }
-
+    var dailyWageText by remember { mutableStateOf(settings.dailyWage.toString()) }
     val formatter = remember { NumberFormat.getNumberInstance(Locale("fa", "IR")) }
 
     fun digitsOnly(value: String): String = value.filter { it.isDigit() }.map { char ->
@@ -62,15 +57,15 @@ fun SalarySettingsScreen(
     LaunchedEffect(settings.dailyWage) {
         dailyWageText = if (settings.dailyWage > 0) formatter.format(settings.dailyWage) else ""
     }
-
     val dailyWage = digitsOnly(dailyWageText).toLongOrNull() ?: 0L
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp),
         horizontalAlignment = Alignment.End
     ) {
         Row(
@@ -78,9 +73,20 @@ fun SalarySettingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(horizontalAlignment = Alignment.End) {
+            Button(
+                onClick = onBack,
+                shape = RoundedCornerShape(13.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            ) { Text("بازگشت", fontWeight = FontWeight.SemiBold) }
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.End
+            ) {
                 Text(
-                    text = "تنظیمات حقوق",
+                    "مدیریت دستمزد",
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.End,
                     style = MaterialTheme.typography.headlineSmall,
@@ -88,50 +94,42 @@ fun SalarySettingsScreen(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "مدیریت دستمزد و قوانین محاسبه",
+                    "تنظیم مبلغ پایه و قوانین محاسبه حقوق",
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.End,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Button(
-                onClick = onBack,
-                shape = RoundedCornerShape(13.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            ) {
-                Text("بازگشت", fontWeight = FontWeight.SemiBold)
-            }
-
         }
 
         SalarySettingsSectionCard(
-            title = "مدیریت دستمزد",
-            subtitle = "مبلغ دستمزد یک روز کاری استاندارد را مشخص کن."
+            title = "دستمزد روزانه",
+            subtitle = "مبلغ یک روز کاری استاندارد را به تومان وارد کنید."
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(15.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                     horizontalAlignment = Alignment.End
                 ) {
                     Text(
-                        text = "مبنای محاسبه حقوق",
+                        "مبنای محاسبه حقوق",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        textAlign = TextAlign.End
                     )
                     Text(
-                        text = "حقوق بر اساس ساعت کار ثبت‌شده و دستمزد روزانه محاسبه می‌شود.",
+                        "حقوق بر اساس ساعت کار ثبت‌شده و دستمزد روزانه محاسبه می‌شود.",
+                        modifier = Modifier.fillMaxWidth(),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        textAlign = TextAlign.End
                     )
                 }
             }
@@ -148,39 +146,48 @@ fun SalarySettingsScreen(
                 label = { Text("دستمزد روزانه (تومان)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                supportingText = { Text("مبلغ به‌صورت سه‌رقمی جدا می‌شود؛ سال و تاریخ بدون جداکننده باقی می‌مانند.") },
+                shape = RoundedCornerShape(15.dp),
+                supportingText = {
+                    Text(
+                        "رقم‌ها هنگام ورود به‌صورت سه‌رقمی جدا می‌شوند.",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.End
+                    )
+                },
                 isError = dailyWage <= 0
             )
-
             if (dailyWage <= 0) {
                 Text(
-                    text = "مبلغ دستمزد باید بیشتر از صفر باشد.",
+                    "مبلغ دستمزد باید بیشتر از صفر باشد.",
+                    modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.End
                 )
             }
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(15.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Column(
-                    modifier = Modifier.padding(13.dp),
+                    modifier = Modifier.fillMaxWidth().padding(15.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalAlignment = Alignment.End
                 ) {
                     Text(
-                        text = "دستمزد هر ساعت",
+                        "دستمزد هر ساعت",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        textAlign = TextAlign.End
                     )
                     Text(
-                        text = "${formatter.format(dailyWage / 8)} تومان",
+                        "${formatter.format(dailyWage / 8)} تومان",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.secondary
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        textAlign = TextAlign.End
                     )
                 }
             }
@@ -208,23 +215,14 @@ fun SalarySettingsScreen(
                     onBack()
                 }
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
+            modifier = Modifier.fillMaxWidth().height(54.dp),
             enabled = dailyWage > 0,
             shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary
-            )
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
         ) {
-            Text(
-                text = "ذخیره تنظیمات",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
+            Text("ذخیره تنظیمات", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(Modifier.height(5.dp))
     }
 }
 
@@ -237,27 +235,28 @@ private fun SalarySettingsSectionCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             Text(
-                text = title,
+                title,
+                modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.End
             )
             Text(
-                text = subtitle,
+                subtitle,
+                modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End
             )
             content()
         }
@@ -265,24 +264,26 @@ private fun SalarySettingsSectionCard(
 }
 
 @Composable
-private fun SalarySettingInfoRow(
-    title: String,
-    value: String
-) {
+private fun SalarySettingInfoRow(title: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = title,
+            title,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End
         )
         Text(
-            text = value,
+            value,
+            modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Start
         )
     }
 }
