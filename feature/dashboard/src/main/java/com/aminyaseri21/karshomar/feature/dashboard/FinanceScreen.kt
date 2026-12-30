@@ -25,12 +25,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +60,7 @@ fun FinanceScreen(
     onDeleteAdvance: (Long) -> Unit,
     onBack: () -> Unit
 ) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
     var salaryResult by remember { mutableStateOf<SalaryBreakdown?>(null) }
     var selectedDateText by remember { mutableStateOf(JalaliDateUtils.format(LocalDate.now())) }
     var amountText by remember { mutableStateOf("") }
@@ -102,7 +106,7 @@ fun FinanceScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.End
     ) {
         Row(
@@ -110,14 +114,6 @@ fun FinanceScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Button(
-                onClick = onBack,
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) { Text("بازگشت", fontWeight = FontWeight.SemiBold) }
             Column(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.End
@@ -138,6 +134,16 @@ fun FinanceScreen(
                     textAlign = TextAlign.End
                 )
             }
+            Button(
+                onClick = onBack,
+                modifier = Modifier.height(44.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                ),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)
+            ) { Text("←  بازگشت", fontWeight = FontWeight.Bold) }
         }
 
         Spacer(Modifier.height(8.dp))
@@ -244,13 +250,13 @@ fun FinanceScreen(
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(14.dp),
-                        horizontalAlignment = Alignment.Start,
+                        horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Text(money(advance.amount), fontWeight = FontWeight.Bold, color = financeBlue)
                         Text("تاریخ: ${advance.date}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (advance.note.isNotBlank()) Text(advance.note, style = MaterialTheme.typography.bodyMedium)
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                             TextButton(onClick = {
                                 editingAdvance = advance
                                 amountText = advance.amount.toString()
@@ -353,6 +359,7 @@ fun FinanceScreen(
             dismissButton = { TextButton(onClick = { deletingAdvance = null }) { Text("انصراف") } }
         )
     }
+    }
 }
 
 @Composable
@@ -440,7 +447,7 @@ private fun FinanceInfoRow(title: String, value: String) {
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Start
+            textAlign = TextAlign.End
         )
         Spacer(Modifier.width(8.dp))
         Text(
@@ -448,7 +455,7 @@ private fun FinanceInfoRow(title: String, value: String) {
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.End
+            textAlign = TextAlign.Start
         )
     }
 }
