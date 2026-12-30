@@ -22,6 +22,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
@@ -43,6 +46,7 @@ fun SalarySettingsScreen(
     onSave: (SalarySettings) -> Unit,
     onBack: () -> Unit
 ) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
     var dailyWageText by remember { mutableStateOf(settings.dailyWage.toString()) }
     val formatter = remember { NumberFormat.getNumberInstance(Locale("fa", "IR")) }
 
@@ -73,14 +77,6 @@ fun SalarySettingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Button(
-                onClick = onBack,
-                shape = RoundedCornerShape(13.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) { Text("بازگشت", fontWeight = FontWeight.SemiBold) }
             Column(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.End
@@ -101,6 +97,16 @@ fun SalarySettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Button(
+                onClick = onBack,
+                modifier = Modifier.height(44.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                ),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)
+            ) { Text("←  بازگشت", fontWeight = FontWeight.Bold) }
         }
 
         SalarySettingsSectionCard(
@@ -144,6 +150,7 @@ fun SalarySettingsScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("دستمزد روزانه (تومان)") },
+                textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.End),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 shape = RoundedCornerShape(15.dp),
@@ -223,6 +230,7 @@ fun SalarySettingsScreen(
             Text("ذخیره تنظیمات", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(5.dp))
+    }
     }
 }
 
