@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Calculate
-import androidx.compose.material.icons.outlined.Assessment
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LightMode
@@ -766,11 +765,6 @@ fun DashboardScreen(
                             fontWeight = FontWeight.Bold
                         )
 
-                        Text(
-                            text = "▣",
-                            color = if (isDark) Color(0xFF8ED9BD) else Color(0xFF176B53),
-                            style = MaterialTheme.typography.headlineMedium
-                        )
                     }
                 }
 
@@ -840,11 +834,6 @@ fun DashboardScreen(
                     onClick = onSalaryClick
                 )
                 BottomNavigationItem(
-                    icon = Icons.Outlined.Assessment,
-                    title = "گزارشات",
-                    onClick = onReportsClick
-                )
-                BottomNavigationItem(
                     icon = Icons.Outlined.Settings,
                     title = "تنظیمات",
                     onClick = onSettingsClick
@@ -873,8 +862,13 @@ fun DashboardScreen(
                 ) {
                     OutlinedTextField(
                         value = advanceAmount,
-                        onValueChange = {
-                            advanceAmount = it.filter(Char::isDigit)
+                        onValueChange = { input ->
+                            val digits = input.filter(Char::isDigit)
+                                .map { Character.getNumericValue(it).toString() }
+                                .joinToString("")
+                            advanceAmount = digits.toLongOrNull()?.let {
+                                NumberFormat.getNumberInstance(Locale.US).format(it)
+                            } ?: ""
                         },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("مبلغ مساعده به تومان") },
@@ -915,7 +909,9 @@ fun DashboardScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        val amount = advanceAmount.toLongOrNull()
+                        val amount = advanceAmount.filter(Char::isDigit)
+                            .map { Character.getNumericValue(it).toString() }
+                            .joinToString("").toLongOrNull()
                         val date = parseAdvanceDate(advanceDate)
 
                         when {
